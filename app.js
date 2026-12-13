@@ -48,7 +48,7 @@ function watchUser(uid){if(USUB)USUB();USUB=onSnapshot(doc(fs,'users',uid),s=>{c
   for(const k in g)if(/^[a-z0-9]{10,40}$/.test(k)&&!(k in local.groups)){local.groups[k]=typeof g[k]==='string'?g[k]:null;add=true}
   for(const k in local.groups)if(!(k in g)||(local.groups[k]||null)!==(g[k]||null))push=true;
   if(add){saveLS();Object.keys(local.groups).forEach(watch);render()}if(push)syncUser()},e=>console.error(e))}
-async function finishEmailLink(href){const pasted=!!href;href=href||href;if(!isSignInWithEmailLink(AUTH,href)){if(pasted)toast('Ce n\'est pas un lien de connexion valide. Copiez bien le lien reçu par e-mail.');return false}if(!pasted)history.replaceState(null,'',location.pathname+location.hash);
+async function finishEmailLink(href){const pasted=!!href;href=href||START_HREF;if(!isSignInWithEmailLink(AUTH,href)){if(pasted)toast('Ce n\'est pas un lien de connexion valide. Copiez bien le lien reçu par e-mail.');return false}if(!pasted)history.replaceState(null,'',location.pathname+location.hash);
   let email=local.pendingEmail;if(!email)email=(window.prompt('Pour confirmer, entrez votre adresse e-mail :')||'').trim();if(!email)return;
   try{const cur=AUTH.currentUser;
     if(cur&&cur.isAnonymous){try{await linkWithCredential(cur,EmailAuthProvider.credentialWithLink(email,href))}catch(e){if(['auth/email-already-in-use','auth/credential-already-in-use','auth/provider-already-linked'].includes(e.code))await signInWithEmailLink(AUTH,email,href);else throw e}}
