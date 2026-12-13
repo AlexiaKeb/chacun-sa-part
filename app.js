@@ -108,7 +108,7 @@ function home(){
   $('hOwe').textContent=eur(o);$('hDue').textContent=eur(d);
   if(!fs)return;
   const waiting=Object.keys(local.groups).filter(k=>!GROUPS[k]&&!MISSING[k]).length;
-  const noProf=ME&&!(PROFILES[ME]&&(PROFILES[ME].name||PROFILES[ME].photo));
+  const noProf=ME&&PLOAD[ME]&&!(PROFILES[ME]&&(PROFILES[ME].name||PROFILES[ME].photo));
   $('groups').innerHTML=(noProf?`<div class="card" style="padding:16px 18px;margin-bottom:16px"><b class="P">Bienvenue !</b><p class="mute" style="margin:4px 0 10px">Créez votre profil (prénom, photo, Wero). Vous l'avez déjà créé sur un autre téléphone ou dans un autre navigateur ? Retrouvez-le avec votre e-mail dans Mon profil.</p><button class="go" id="who2">Mon profil</button></div>`:'')+list().map(g=>{const m=mine(g),s=KIND(g)==='amene'&&!g.share?itemsLine(g):!m.me?'<span class="mute">Touchez pour dire qui vous êtes</span>':m.due?`On vous doit <span class="pill">${eur(m.due)}</span>`:m.owe?`Vous devez <span class="pill">${eur(m.owe)}</span>`:'Vous êtes quitte';
     return `<button class="card gc" data-open="${esc(g.id)}"><div class="ban" style="${ban(g.color,g.photo)}"><span class="badge">${g.people.length} participant${g.people.length>1?'s':''}</span><span class="kb kb-${KIND(g)}">${{comptes:'Qui doit quoi ?',amene:'Qui amène quoi ?'}[KIND(g)]}</span>${g.closed?'<span class="kb" style="top:auto;bottom:12px;background:#1b1838">Terminé</span>':''}</div>
     <div style="padding:16px 20px;display:flex;align-items:center"><div class="grow"><div class="P" style="font-size:19px">${esc(g.name)}</div>${whenText(g)?`<div class="mute" style="margin-top:2px">${esc(whenText(g))}</div>`:''}<div style="margin-top:4px">${s}</div></div><span style="color:var(--green);font-size:28px">›</span></div></button>`}).join('')
@@ -316,8 +316,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   if(f.id==='np'){const n=$('npn').value.trim();if(!n)return;const p=P(n,1);W(updateDoc(gRef(gid),{people:[...g.people,p]}).then(()=>{if(!myPid(G()))claim(p.id)}))}
 });
 
-const PSUB={};
-function watchProf(u){if(!u||PSUB[u])return;PSUB[u]=onSnapshot(doc(fs,'profiles',u),s=>{if(s.exists())PROFILES[u]=s.data();else delete PROFILES[u];render()},e=>console.error(e))}
+const PSUB={},PLOAD={};
+function watchProf(u){if(!u||PSUB[u])return;PSUB[u]=onSnapshot(doc(fs,'profiles',u),s=>{PLOAD[u]=1;if(s.exists())PROFILES[u]=s.data();else delete PROFILES[u];render()},e=>console.error(e))}
 function watch(id){if(SUBS[id])return;
   SUBS[id]=[onSnapshot(gRef(id),s=>{if(s.exists()){const d=s.data();GROUPS[id]={id,people:[],claims:{},...d};Object.values(GROUPS[id].claims||{}).forEach(watchProf);if(!Array.isArray(GROUPS[id].people))GROUPS[id].people=[];delete MISSING[id]}else{delete GROUPS[id];MISSING[id]=1}render()},e=>{console.error(e);MISSING[id]=1;render()}),
     onSnapshot(collection(fs,'groups',id,'exp'),s=>{EXP[id]=s.docs.map(x=>({id:x.id,...x.data()}));render()},e=>console.error(e)),
