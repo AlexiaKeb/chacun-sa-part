@@ -118,6 +118,7 @@ function home(){
 
 const TABS=[['ops','Opérations'],['qdq','Qui doit quoi ?'],['amn','Qui amène quoi ?'],['ppl','Participants'],['st','Stats']];
 const KIND=g=>g.kind==='amene'?'amene':'comptes';
+const S_merge=(p,o)=>setDoc(doc(fs,...p),o,{merge:true});
 const S_set=(p,o)=>setDoc(doc(fs,...p),o),S_upd=(p,o)=>updateDoc(doc(fs,...p),o),S_del=p=>deleteDoc(doc(fs,...p));
 const DEFTAGS=['Alimentation','Boissons','Cadeaux','Transport','Logement','Activités'];
 const allTags=g=>[...new Set([...DEFTAGS,...(Array.isArray(g.tags)?g.tags:[]),...(EXP[g.id]||[]).map(e=>e.tag).filter(t=>typeof t==='string'&&t)])];
@@ -237,7 +238,7 @@ function groupForm(g){const c=g?g.color:GCOL[list().length%GCOL.length];PH=g?g.p
   <button class="go" style="margin-top:18px" id="gsub">${g?'Enregistrer':'Créer le groupe'}</button>
   ${g?`<button type="button" id="gleave" style="width:100%;margin-top:8px;background:var(--bg)">Retirer ce groupe de mon téléphone</button>${g.by===ME?'<button type="button" id="gdel" style="color:var(--red);width:100%;margin-top:8px">Supprimer ce groupe pour tout le monde</button>':'<p class="mute" style="text-align:center">Seule la personne qui a créé l\'événement peut le supprimer pour tout le monde.</p>'}`:''}</form>`)}
 
-function claim(pid){local.name=nm(G(),pid);local.groups[gid]=pid;if(fs&&ME&&!(PROFILES[ME]&&PROFILES[ME].name))W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:nm(G(),pid),at:Date.now()}));saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
+function claim(pid){local.name=nm(G(),pid);local.groups[gid]=pid;if(fs&&ME&&!(PROFILES[ME]&&PROFILES[ME].name))W(S_merge(['profiles',ME],{name:nm(G(),pid),at:Date.now()}));saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,g=G();
   if(d.open){gid=d.open;tab='ops';group();scrollTo(0,0)}
@@ -266,7 +267,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(b.id==='mshare'){try{await navigator.share({text:$('mtx').value})}catch(e){if(e.name!=='AbortError')copyMsg()}}
   if(b.id==='mcopy')copyMsg();
   if(b.id==='who'||b.id==='who2')profileSheet();
-  if(b.id==='pdel'){PPH=null;W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:(PROFILES[ME]||{}).name||myName(),photo:null,at:Date.now()}));close()}
+  if(b.id==='pdel'){PPH=null;W(S_merge(['profiles',ME],{photo:null,at:Date.now()}));close()}
   if(b.id==='rcdel'){F.receipt=null;$('rcp').innerHTML=''}
   if(d.tpl&&TPL[d.tpl]){const have=new Set((ITEMS[gid]||[]).map(i=>norm(i.label)));let n=0;TPL[d.tpl].forEach((l,k)=>{if(!have.has(norm(l))){n++;W(S_set(['groups',gid,'items',rid(12)],{label:l,who:null,done:false,by:ME,at:Date.now()+k}))}});toast(n?n+' article'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'. Chacun peut toucher « Je m\'en occupe ».':'Tout est déjà dans la liste.')}
   if(d.cw){try{await navigator.clipboard.writeText(d.cw);toast('Numéro Wero copié : collez-le dans votre appli Wero ou bancaire.')}catch(x){toast('Numéro Wero : '+d.cw)}}
@@ -291,14 +292,14 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
 document.addEventListener('input',e=>{if(e.target.id==='mtx')$('mwa').href='https://wa.me/?text='+encodeURIComponent(e.target.value);if(e.target.id==='fa')shares()});
 document.addEventListener('change',async e=>{
   if(e.target.id==='frc'&&e.target.files[0]){const bt=$('ef').querySelector('.go');bt.disabled=true;try{F.receipt=await shrink(e.target.files[0])}catch(x){toast('Cette photo ne peut pas être lue.')}bt.disabled=false;$('rcp').innerHTML=rcPrev();return}
-  if((e.target.dataset.avp||e.target.id==='pph')&&e.target.files[0]){try{const u=await shrinkAv(e.target.files[0]);if(e.target.id==='pph'){PPH=u;W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:(PROFILES[ME]||{}).name||myName()||'',photo:u,at:Date.now()}).then(()=>toast('Photo de profil enregistrée.')));$('pprev').style.cssText=`width:112px;height:112px;background:#ddd url('${u}') center/cover`;$('pprev').textContent=''}else W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:(PROFILES[ME]||{}).name||myName(),photo:u,at:Date.now()}))}catch(x){toast('Cette photo ne peut pas être lue.')}return}
+  if((e.target.dataset.avp||e.target.id==='pph')&&e.target.files[0]){try{const u=await shrinkAv(e.target.files[0]);if(e.target.id==='pph'){PPH=u;W(S_merge(['profiles',ME],{photo:u,at:Date.now()}).then(()=>toast('Photo de profil enregistrée.')));$('pprev').style.cssText=`width:112px;height:112px;background:#ddd url('${u}') center/cover`;$('pprev').textContent=''}else W(S_merge(['profiles',ME],{photo:u,at:Date.now()}))}catch(x){toast('Cette photo ne peut pas être lue.')}return}
   if(e.target.id==='gph'&&e.target.files[0]){$('gsub').disabled=true;$('gphm').textContent='Préparation de la photo…';
     try{PH=await shrink(e.target.files[0]);$('gprev').style.cssText='height:120px;border-radius:14px;'+ban('',PH);$('gphm').textContent=''}catch(x){$('gphm').textContent='Cette photo ne peut pas être lue.'}
     $('gsub').disabled=false;return}
   const id=e.target.dataset.rn;if(id){const g=G();W(updateDoc(gRef(gid),{people:g.people.map(p=>p.id===id?{...p,name:e.target.value.trim()||'Sans nom'}:p)}))}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,g=G();document.activeElement?.blur?.();
   if(f.id==='cef'){const em=$('cem').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cemm').textContent='Indiquez une adresse e-mail valide.';return}f.querySelector('.go').disabled=true;const ok=await completeLink(em,PENDING_LINK);f.querySelector('.go').disabled=false;if(ok){PENDING_LINK=null;close()}else $('cemm').textContent='Connexion impossible avec cette adresse.';return}
-  if(f.id==='prf'){const n=$('pnm').value.trim();if(!n)return;SAVENAME(n);W(S_set(['profiles',ME],{name:n,photo:okAv(PPH)?PPH:null,wero:okW($('pwe').value)?$('pwe').value.trim():null,at:Date.now()}));close();return}
+  if(f.id==='prf'){const n=$('pnm').value.trim();if(!n)return;SAVENAME(n);W(S_merge(['profiles',ME],{name:n,wero:okW($('pwe').value)?$('pwe').value.trim():null,at:Date.now()}));close();return}
   if(f.id==='pf'){const id=f.dataset.it,i=(ITEMS[gid]||[]).find(x=>x.id===id);if(!i)return;const a=Math.round(parseFloat(($('pa').value||'').replace(/\s/g,'').replace(',','.'))*100)/100,w=$('pw').value,t=tagVal();
     if(a>0){W(S_upd(['groups',gid,'items',id],{price:a,who:w,tag:t||null}));W(S_set(['groups',gid,'exp','it'+id],{label:i.label,amount:a,payer:w,shares:Object.fromEntries(g.people.map(p=>[p.id,+p.parts||1])),date:today(),tag:t||null,fromItem:id,by:ME,at:Date.now()}));saveTag(g,t)}
     else{W(S_upd(['groups',gid,'items',id],{price:null}));W(S_del(['groups',gid,'exp','it'+id]))}
