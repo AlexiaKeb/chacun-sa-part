@@ -142,7 +142,7 @@ function group(){
   $('home').hidden=true;$('group').hidden=false;$('fab').hidden=!me||KIND(G())==='amene';$('fab').setAttribute('aria-label','Ajouter une dépense');
   $('gban').style.cssText=ban(g.color,g.photo,1);$('gname').textContent=g.name;{const w=whenText(g);$('gwhen').innerHTML=okD(g.when)||okT(g.time)||g.place?esc(whenText({when:g.when,time:g.time}))+(g.place&&typeof g.place==='string'?`${okD(g.when)||okT(g.time)?' · ':''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.place)}" target="_blank" rel="noopener" style="color:#fff">${esc(g.place)}</a>`:''):''}$('gtot').innerHTML=KIND(g)==='amene'?(g.share?eur(total)+' · ':'')+itemsLine(g).replace(/<[^>]+>/g,''):eur(total);
   $('tabs').innerHTML=tabsFor(g).map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
-  let h=`<button class="go" id="invite" style="margin-top:16px">Inviter des participants</button>`;
+  let h=`<button class="go" id="invite" style="margin-top:16px">Partager l'événement</button>`;
   if(!me){h=`<div class="mine" style="background:var(--soft)"><b class="P" style="font-size:18px">Qui êtes-vous dans ce groupe ?</b><div class="mute" style="margin:4px 0 10px">Touchez votre prénom. Ensuite vous pourrez ajouter vos dépenses.</div>${sugBtn(g)}<div style="display:flex;flex-wrap:wrap;gap:8px">${g.people.map(p=>`<button class="go" style="width:auto;border-radius:12px;padding:0 18px" data-me="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><form id="np" style="display:flex;gap:8px;margin-top:12px"><input id="npn" maxlength="40" placeholder="Pas dans la liste ? Votre prénom" value="${sugBtn(g)?'':esc(myName())}"><button class="go" style="width:auto">Ajouter</button></form></div>`}
   if(tab==='ops'){
     const by={};(EXP[g.id]||[]).slice().sort((a,b)=>String(b.date).localeCompare(a.date)||(b.at||0)-(a.at||0)).forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
@@ -187,7 +187,7 @@ const link=id=>location.origin+location.pathname+'#g='+id;
 
 let INV=null;
 function inviteSheet(o){const g=o||G();INV={id:g.id,name:g.name};const u=link(g.id),txt=`Rejoins « ${g.name} » sur Chacun sa part : `+u,enc=encodeURIComponent(txt);
-  sheet(`<h1 class="P" style="font-size:24px;text-align:center">Inviter dans « ${esc(g.name)} »</h1>
+  sheet(`<h1 class="P" style="font-size:24px;text-align:center">Partager « ${esc(g.name)} »</h1>
   <p class="mute" style="text-align:center">Vos amis touchent le lien, choisissent leur prénom et ajoutent leurs dépenses. Pas de compte à créer.</p>
   <a class="go" href="https://wa.me/?text=${enc}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:52px;margin-top:12px;font-size:17px">Envoyer sur WhatsApp</a>
   <a href="sms:?&body=${enc}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:52px;margin-top:8px;background:var(--soft);color:var(--green);font-weight:500;font-size:17px">Envoyer par SMS</a>
