@@ -184,15 +184,16 @@ const gRef=id=>doc(fs,'groups',id);
 const expRef=(g,id)=>doc(fs,'groups',g,'exp',id);
 const link=id=>location.origin+location.pathname+'#g='+id;
 
-function inviteSheet(){const g=G(),u=link(g.id);
+let INV=null;
+function inviteSheet(o){const g=o||G();INV={id:g.id,name:g.name};const u=link(g.id),txt=`Rejoins « ${g.name} » sur Chacun sa part : `+u,enc=encodeURIComponent(txt);
   sheet(`<h1 class="P" style="font-size:24px;text-align:center">Inviter dans « ${esc(g.name)} »</h1>
-  <p>Envoyez ce lien à vos amis par SMS, WhatsApp ou e-mail. Ils l'ouvrent, touchent leur prénom et peuvent ajouter leurs dépenses. Pas de compte à créer.</p>
-  <input id="ilink" readonly value="${esc(u)}" aria-label="Lien d'invitation">
-  <button class="go" id="ishare" style="margin-top:12px">Partager le lien</button>
-  <button id="icopy" style="width:100%;margin-top:8px;background:var(--soft);color:var(--green)">Copier le lien</button>
+  <p class="mute" style="text-align:center">Vos amis touchent le lien, choisissent leur prénom et ajoutent leurs dépenses. Pas de compte à créer.</p>
+  <a class="go" href="https://wa.me/?text=${enc}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:52px;margin-top:12px;font-size:17px">Envoyer sur WhatsApp</a>
+  <a href="sms:?&body=${enc}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:52px;margin-top:8px;background:var(--soft);color:var(--green);font-weight:500;font-size:17px">Envoyer par SMS</a>
+  <div style="display:flex;gap:8px;margin-top:8px"><button id="ishare" style="flex:1;background:var(--soft);color:var(--green)">Autre…</button><button id="icopy" style="flex:1;background:var(--soft);color:var(--green)">Copier le lien</button></div>
+  <input id="ilink" readonly value="${esc(u)}" aria-label="Lien d'invitation" style="margin-top:12px;font-size:14px">
   <p id="imsg" class="mute"></p>
-  <p class="mute">Toute personne qui a ce lien peut voir et modifier le groupe : ne l'envoyez qu'aux participants.</p>`)}
-
+  <p class="mute">Ne l'envoyez qu'aux participants : toute personne qui a ce lien peut voir et modifier l'événement.</p>`)}
 function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)return;const sh=e.shares||{},ids=Object.keys(sh).filter(i=>sh[i]>0),t=ids.reduce((s,i)=>s+sh[i],0);
   let rest=Math.round(e.amount*100);const cents=ids.map((i,k)=>{const c=k===ids.length-1?rest:Math.round(e.amount*100*sh[i]/t);rest-=c;return c});
   sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?'remboursement':'payé par '+esc(who(g,e.payer))} · ${eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
@@ -279,9 +280,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(b.id==='shx')close();
   if(b.id==='back'){gid=null;home()}
   if(b.id==='gmore')groupForm(g);
-  if(b.id==='invite')inviteSheet();
-  if(b.id==='ishare'){try{await navigator.share({title:g.name,text:`Rejoins « ${g.name} » pour faire nos comptes :`,url:link(g.id)})}catch(e){if(e.name!=='AbortError'){$('icopy').click()}}}
-  if(b.id==='icopy'){try{await navigator.clipboard.writeText(link(g.id));$('imsg').textContent='Lien copié. Collez-le dans un SMS ou WhatsApp.'}catch(e){$('ilink').select();$('imsg').textContent='Sélectionnez le lien ci-dessus et copiez-le.'}}
+  if(b.id==='invite'||b.id==='gshare')inviteSheet();
+  if(b.id==='ishare'){try{await navigator.share({title:INV.name,text:`Rejoins « ${INV.name} » sur Chacun sa part :`,url:link(INV.id)})}catch(e){if(e.name!=='AbortError'){$('icopy').click()}}}
+  if(b.id==='icopy'){try{await navigator.clipboard.writeText(link(INV.id));$('imsg').textContent='Lien copié. Collez-le dans un SMS ou WhatsApp.'}catch(e){$('ilink').select();$('imsg').textContent='Sélectionnez le lien ci-dessus et copiez-le.'}}
   if(b.id==='fab'){gid&&g?form():groupForm()}
   if(b.id==='gleave'){delete local.groups[gid];saveLocal();if(SUBS[gid]){SUBS[gid].forEach(u=>u());delete SUBS[gid]}delete GROUPS[gid];gid=null;close()}
   if(b.id==='gdel'){if(b.dataset.sure){const id=gid;(EXP[id]||[]).forEach(e=>W(deleteDoc(expRef(id,e.id))));(ITEMS[id]||[]).forEach(i=>W(deleteDoc(doc(fs,'groups',id,'items',i.id))));W(deleteDoc(gRef(id)));delete local.groups[id];saveLocal();gid=null;close()}else{b.dataset.sure=1;b.textContent='Confirmer : supprimer le groupe et ses dépenses pour tous'}}
@@ -311,7 +312,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     if(g){W(updateDoc(gRef(g.id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true'}));close();return}
     local.name=$('gm').value.trim();saveLocal();const me=P($('gm').value.trim(),1),ps=[me,...$('go').value.split(',').map(x=>x.trim()).filter(Boolean).map(x=>P(x,1))],id=rid(20);
     local.groups[id]=me.id;saveLocal();
-    W(setDoc(gRef(id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true',people:ps,claims:{[me.id]:ME},by:ME,at:Date.now()}));gid=id;tab='ops';watch(id);close()}
+    W(setDoc(gRef(id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true',people:ps,claims:{[me.id]:ME},by:ME,at:Date.now()}));gid=id;tab='ops';watch(id);inviteSheet({id,name:n});return;close()}
   if(f.id==='np'){const n=$('npn').value.trim();if(!n)return;const p=P(n,1);W(updateDoc(gRef(gid),{people:[...g.people,p]}).then(()=>{if(!myPid(G()))claim(p.id)}))}
 });
 
