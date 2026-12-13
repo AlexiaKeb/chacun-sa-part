@@ -326,7 +326,7 @@ addEventListener('hashchange',joinFromHash);
 if(!cfg||!cfg.apiKey||cfg.apiKey.includes('A_REMPLIR')){
   $('groups').innerHTML='<div class="card" style="padding:18px"><b class="P">Configuration à terminer</b><p class="mute" style="margin:6px 0 0">Le fichier config.js doit contenir la configuration Firebase du projet.</p></div>';
 }else{
-  const app=initializeApp(cfg);fs=getFirestore(app);const auth=getAuth(app);
+  const app=initializeApp(cfg);fs=getFirestore(app);const auth=getAuth(app);auth.languageCode='fr';
   joinFromHash();
   AUTH=auth;let linkDone=false;
   onAuthStateChanged(auth,u=>{if(!u){signInAnonymously(auth).catch(e=>{console.error(e);$('groups').innerHTML='<p class="mute">Connexion impossible. Vérifiez votre connexion internet puis rechargez la page.</p>'});return}
