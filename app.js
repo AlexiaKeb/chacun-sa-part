@@ -103,7 +103,8 @@ function home(){
   $('hOwe').textContent=eur(o);$('hDue').textContent=eur(d);
   if(!fs)return;
   const waiting=Object.keys(local.groups).filter(k=>!GROUPS[k]&&!MISSING[k]).length;
-  $('groups').innerHTML=list().map(g=>{const m=mine(g),s=KIND(g)==='amene'&&!g.share?itemsLine(g):!m.me?'<span class="mute">Touchez pour dire qui vous êtes</span>':m.due?`On vous doit <span class="pill">${eur(m.due)}</span>`:m.owe?`Vous devez <span class="pill">${eur(m.owe)}</span>`:'Vous êtes quitte';
+  const noProf=ME&&!(PROFILES[ME]&&(PROFILES[ME].name||PROFILES[ME].photo));
+  $('groups').innerHTML=(noProf?`<div class="card" style="padding:16px 18px;margin-bottom:16px"><b class="P">Bienvenue !</b><p class="mute" style="margin:4px 0 10px">Créez votre profil (prénom, photo, Wero). Vous l'avez déjà créé sur un autre téléphone ou dans un autre navigateur ? Retrouvez-le avec votre e-mail dans Mon profil.</p><button class="go" id="who2">Mon profil</button></div>`:'')+list().map(g=>{const m=mine(g),s=KIND(g)==='amene'&&!g.share?itemsLine(g):!m.me?'<span class="mute">Touchez pour dire qui vous êtes</span>':m.due?`On vous doit <span class="pill">${eur(m.due)}</span>`:m.owe?`Vous devez <span class="pill">${eur(m.owe)}</span>`:'Vous êtes quitte';
     return `<button class="card gc" data-open="${esc(g.id)}"><div class="ban" style="${ban(g.color,g.photo)}"><span class="badge">${g.people.length} participant${g.people.length>1?'s':''}</span><span class="kb kb-${KIND(g)}">${{comptes:'Qui doit quoi ?',amene:'Qui amène quoi ?'}[KIND(g)]}</span>${g.closed?'<span class="kb" style="top:auto;bottom:12px;background:#1b1838">Terminé</span>':''}</div>
     <div style="padding:16px 20px;display:flex;align-items:center"><div class="grow"><div class="P" style="font-size:19px">${esc(g.name)}</div>${whenText(g)?`<div class="mute" style="margin-top:2px">${esc(whenText(g))}</div>`:''}<div style="margin-top:4px">${s}</div></div><span style="color:var(--green);font-size:28px">›</span></div></button>`}).join('')
     +(waiting?'<p class="mute">Chargement…</p>':'')+(!list().length&&!waiting?'<p class="mute">Aucun groupe pour l\'instant. Appuyez sur + pour créer le premier, ou ouvrez le lien d\'invitation qu\'un ami vous a envoyé.</p>':'');
@@ -229,7 +230,7 @@ function groupForm(g){const c=g?g.color:GCOL[list().length%GCOL.length];PH=g?g.p
   <button class="go" style="margin-top:18px" id="gsub">${g?'Enregistrer':'Créer le groupe'}</button>
   ${g?`<button type="button" id="gleave" style="width:100%;margin-top:8px;background:var(--bg)">Retirer ce groupe de mon téléphone</button><button type="button" id="gdel" style="color:var(--red);width:100%;margin-top:8px">Supprimer ce groupe pour tout le monde</button>`:''}</form>`)}
 
-function claim(pid){local.name=nm(G(),pid);local.groups[gid]=pid;saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
+function claim(pid){local.name=nm(G(),pid);local.groups[gid]=pid;if(fs&&ME&&!(PROFILES[ME]&&PROFILES[ME].name))W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:nm(G(),pid),at:Date.now()}));saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,g=G();
   if(d.open){gid=d.open;tab='ops';group();scrollTo(0,0)}
@@ -257,7 +258,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(d.rem){const [f,t,c]=d.rem.split('|');msgSheet('Rappel à '+nm(g,f),remindText(g,{f,t,c:+c}))}
   if(b.id==='mshare'){try{await navigator.share({text:$('mtx').value})}catch(e){if(e.name!=='AbortError')copyMsg()}}
   if(b.id==='mcopy')copyMsg();
-  if(b.id==='who')profileSheet();
+  if(b.id==='who'||b.id==='who2')profileSheet();
   if(b.id==='pdel'){PPH=null;W(S_set(['profiles',ME],{...(PROFILES[ME]||{}),name:(PROFILES[ME]||{}).name||myName(),photo:null,at:Date.now()}));close()}
   if(b.id==='rcdel'){F.receipt=null;$('rcp').innerHTML=''}
   if(d.tpl&&TPL[d.tpl]){const have=new Set((ITEMS[gid]||[]).map(i=>norm(i.label)));let n=0;TPL[d.tpl].forEach((l,k)=>{if(!have.has(norm(l))){n++;W(S_set(['groups',gid,'items',rid(12)],{label:l,who:null,done:false,by:ME,at:Date.now()+k}))}});toast(n?n+' article'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+'. Chacun peut toucher « Je m\'en occupe ».':'Tout est déjà dans la liste.')}
