@@ -1,21 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function d() { return request.resource.data; }
+    function txt(k, max) { return !(k in d()) || d()[k] == null || (d()[k] is string && d()[k].size() <= max); }
+
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if signedIn() && request.auth.uid == userId;
     }
     match /profiles/{userId} {
-      allow get: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow get: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId
+        && txt('name', 40) && txt('photo', 60000) && txt('wero', 20);
     }
     match /groups/{groupId} {
-      allow get, create, update, delete: if request.auth != null;
+      function validGroup() {
+        return d().name is string && d().name.size() > 0 && d().name.size() <= 80
+          && d().people is list && d().people.size() <= 60
+          && txt('photo', 750000) && txt('place', 120) && txt('color', 10);
+      }
+      allow get: if signedIn();
       allow list: if false;
+      allow create: if signedIn() && d().by == request.auth.uid && validGroup();
+      allow update: if signedIn() && d().by == resource.data.by && validGroup();
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+
       match /exp/{expId} {
-        allow read, write: if request.auth != null;
+        allow read, delete: if signedIn();
+        allow create, update: if signedIn()
+          && d().amount is number && d().amount > 0 && d().amount < 1000000
+          && d().label is string && d().label.size() <= 100
+          && d().shares is map && d().shares.size() <= 60
+          && txt('receipt', 900000) && txt('tag', 40);
       }
       match /items/{itemId} {
-        allow read, write: if request.auth != null;
+        allow read, delete: if signedIn();
+        allow create, update: if signedIn()
+          && d().label is string && d().label.size() <= 100 && txt('tag', 40);
       }
     }
   }
