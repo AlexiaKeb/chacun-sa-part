@@ -236,10 +236,10 @@ function inviteSheet(o){const g=o||G();INV={id:g.id,name:g.name};const u=link(g.
   <p id="imsg" class="mute"></p>
   <p class="mute">Ne l'envoyez qu'aux participants : toute personne qui a ce lien peut voir et modifier l'événement.</p>`)}
 function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)return;const sh=e.shares||{},ids=Object.keys(sh).filter(i=>sh[i]>0),t=ids.reduce((s,i)=>s+sh[i],0);
-  let rest=Math.round(e.amount*100);const cents=ids.map((i,k)=>{const c=k===ids.length-1?rest:Math.round(e.amount*100*sh[i]/t);rest-=c;return c});
+  const tot=Math.round(e.amount*100),ex=ids.map(i=>tot*sh[i]/t),cents=ex.map(x=>Math.floor(x+1e-9));let rest=tot-cents.reduce((s,c)=>s+c,0);ex.map((x,k)=>[x-cents[k],k]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,k])=>{if(rest>0){cents[k]++;rest--}});
   sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?'remboursement':'payé par '+esc(who(g,e.payer))} · ${eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
   ${okRc(e.receipt)?`<h3>Ticket</h3><img src="${e.receipt}" alt="Photo du ticket" style="width:100%;border-radius:12px;margin-top:8px">`:''}<h3>Répartition</h3>${ids.map((i,k)=>`<div class="row"><span class="grow">${esc(who(g,i))}${e.rmb?'':` (${fp(sh[i])} part${sh[i]>1?'s':''})`}</span><b>${eur(cents[k]/100)}</b></div>`).join('')}
-  <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;background:var(--bg)" data-del="${esc(e.id)}">Supprimer</button></div>`)}
+  <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" style="flex:2;width:auto;margin:0" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;min-width:0;width:auto;margin:0;background:var(--bg)" data-del="${esc(e.id)}">Supprimer</button></div>`)}
 
 function form(e,pre){const g=G();if(!g.people.length)return;
   F=e?{...e,shares:{...e.shares}}:{label:'',amount:'',payer:myPid(g)||g.people[0].id,date:today(),shares:Object.fromEntries(g.people.map(p=>[p.id,PT(p)])),...(pre||{})};
