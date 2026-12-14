@@ -241,8 +241,8 @@ function inviteSheet(o){const g=o||G();INV={id:g.id,name:g.name};const u=link(g.
   <p class="mute">Ne l'envoyez qu'aux participants : toute personne qui a ce lien peut voir et modifier l'événement.</p>`)}
 function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)return;const sh=e.shares||{},ids=Object.keys(sh).filter(i=>sh[i]>0),t=ids.reduce((s,i)=>s+sh[i],0);
   const cents=splitC(e.amount,ids,sh);
-  sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?'remboursement':'payé par '+esc(who(g,e.payer))} · ${eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
-  ${okRc(e.receipt)?`<h3>Ticket</h3><img src="${e.receipt}" alt="Photo du ticket" style="width:100%;border-radius:12px;margin-top:8px">`:''}<h3>Répartition</h3>${ids.map((i,k)=>`<div class="row"><span class="grow">${esc(who(g,i))}${e.rmb?'':` (${fp(sh[i])} part${sh[i]>1?'s':''})`}</span><b>${eur(cents[k]/100)}</b></div>`).join('')}
+  sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?esc(who(g,e.payer))+' a remboursé '+esc(who(g,ids[0]||''))+' · '+eur(+e.amount):'payé par '+esc(who(g,e.payer))+' · '+eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
+  ${okRc(e.receipt)?`<h3>Ticket</h3><img src="${e.receipt}" alt="Photo du ticket" style="width:100%;border-radius:12px;margin-top:8px">`:''}${e.rmb?'':'<h3>Répartition</h3>'+ids.map((i,k)=>`<div class="row"><span class="grow">${esc(who(g,i))}${e.rmb?'':` (${fp(sh[i])} part${sh[i]>1?'s':''})`}</span><b>${eur(cents[k]/100)}</b></div>`).join('')}
   <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" style="flex:2;width:auto;margin:0" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;min-width:0;width:auto;margin:0;background:var(--bg)" data-del="${esc(e.id)}">${e.rmb?'Annuler ce remboursement':'Supprimer'}</button></div>`)}
 
 function form(e,pre){const g=G();if(!g.people.length)return;
