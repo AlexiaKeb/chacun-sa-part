@@ -172,7 +172,7 @@ function group(){
   if(tab==='qdq'){
     const T=t=>`<div class="tr"><div>${av(g,t.f)}<b>${esc(who(g,t.f))}</b></div><div><div class="mute">doit à</div><div class="P" style="color:var(--green);font-size:22px">›››</div><b>${eur(t.c/100)}</b></div><div>${av(g,t.t)}<b>${esc(who(g,t.t))}</b></div></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;padding-bottom:12px;border-bottom:1px solid var(--line)"><button class="link" data-paid="${esc(t.f+'|'+t.t+'|'+t.c)}">C'est déjà remboursé ?</button><button class="link" data-rem="${esc(t.f+'|'+t.t+'|'+t.c)}">Envoyer un rappel</button>${weroOf(g,t.t)?`<div class="mute" style="margin-top:4px">Wero de ${esc(nm(g,t.t))} : ${esc(weroOf(g,t.t))} · <button class="link" style="font-size:14px;padding:0" data-cw="${esc(weroOf(g,t.t))}">Copier</button></div>`:''}</div>`;
     const a=tr.filter(t=>me&&t.t===me),b=tr.filter(t=>me&&t.f===me),c=tr.filter(t=>!me||(t.t!==me&&t.f!==me));
-    h+=closeBar(g)+((a.length?'<h3>On vous doit</h3>'+a.map(T).join(''):'')+(b.length?'<h3>Vous devez</h3>'+b.map(T).join(''):'')+(c.length?`<h3>${me?'Autres participants':'Remboursements'}</h3>`+c.map(T).join(''):''))||'<p class="mute" style="padding:20px 0">Tout le monde est quitte.</p>';
+    h+=(((a.length?'<h3>On vous doit</h3>'+a.map(T).join(''):'')+(b.length?'<h3>Vous devez</h3>'+b.map(T).join(''):'')+(c.length?`<h3>${me?'Autres participants':'Remboursements'}</h3>`+c.map(T).join(''):''))||'<p class="mute" style="padding:20px 0">Tout le monde est quitte.</p>')+`<div style="margin-top:28px">${closeBar(g)}</div>`;
   }
 
   if(tab==='amn'){const it=(ITEMS[g.id]||[]).slice().sort((a,b)=>(a.at||0)-(b.at||0)),todo=it.filter(i=>!i.who||!g.people.some(p=>p.id===i.who)).length,pl=it.length>1?'s':'';
