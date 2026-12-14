@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-import {getFirestore,doc,setDoc,updateDoc,deleteDoc,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,linkWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 
 const $=i=>document.getElementById(i);
@@ -54,9 +54,13 @@ async function finishEmailLink(href){const pasted=!!href;href=href||START_HREF;i
   const email=local.pendingEmail;if(email)return completeLink(email,href);
   PENDING_LINK=href;sheet(`<h1 class="P" style="font-size:24px;text-align:center">Confirmez votre e-mail</h1><p class="mute" style="text-align:center">Pour votre sécurité, indiquez l'adresse à laquelle vous avez reçu le lien. Votre téléphone vous la propose au-dessus du clavier.</p><form id="cef"><input id="cem" type="email" inputmode="email" autocomplete="email" required placeholder="votre@email.fr" aria-label="Adresse e-mail"><p id="cemm" style="color:var(--red)"></p><button class="go">Retrouver mes événements</button></form>`);setTimeout(()=>{try{$('cem').focus()}catch(e){}},300);return null}
 async function completeLink(email,href){
-  try{const cur=AUTH.currentUser;
+  try{const cur=AUTH.currentUser,oldUid=cur&&cur.uid,oldP={...(PROFILES[oldUid]||{})};
     if(cur&&cur.isAnonymous){try{await linkWithCredential(cur,EmailAuthProvider.credentialWithLink(email,href))}catch(e){if(['auth/email-already-in-use','auth/credential-already-in-use','auth/provider-already-linked'].includes(e.code))await signInWithEmailLink(AUTH,email,href);else throw e}}
     else await signInWithEmailLink(AUTH,email,href);
+    const nu=AUTH.currentUser&&AUTH.currentUser.uid;
+    if(nu&&nu!==oldUid){try{const snap=await getDoc(doc(fs,'profiles',nu)),np=snap.exists()?snap.data():{},add={};
+      ['name','photo','wero'].forEach(k=>{if(oldP[k]&&!np[k])add[k]=oldP[k]});if(Object.keys(add).length)await setDoc(doc(fs,'profiles',nu),{...add,at:Date.now()},{merge:true})}catch(e){console.error(e)}
+      saveLocal()}
     delete local.pendingEmail;saveLS();toast('C\'est bon : vos événements sont sauvegardés et retrouvés avec '+email+'.');return true}
   catch(e){console.error(e);if(e.code==='auth/invalid-email'){toast('Cette adresse ne correspond pas au lien reçu. Vérifiez-la.');return false}toast('Ce lien a expiré ou a déjà servi. Redemandez-en un depuis Mon profil.');return false}}
 const backupHtml=()=>{const m=AUTH&&AUTH.currentUser&&AUTH.currentUser.email;return '<h3>Retrouver mes événements</h3>'+(m?`<p class="mute">Sauvegardé avec <b>${esc(m)}</b>. Sur un autre téléphone, entrez cette adresse dans Mon profil pour tout retrouver.</p>`:`<p class="mute">Pour retrouver vos événements sur un autre téléphone, recevez un lien par e-mail. Pas de mot de passe.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="sem" type="email" inputmode="email" autocomplete="email" placeholder="votre@email.fr" style="flex:2 1 12em" aria-label="Adresse e-mail"><button type="button" class="go" id="sendlink" style="width:auto;flex:1 1 8em">Recevoir le lien</button></div><p id="semm" class="mute"></p><details style="margin-top:6px"><summary class="mute" style="cursor:pointer">Le lien s'ouvre dans un autre navigateur ?</summary><p class="mute">Dans l'e-mail, appuyez longuement sur le lien, choisissez « Copier », puis collez-le ici :</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="plk" placeholder="Collez le lien ici" style="flex:2 1 12em" aria-label="Lien reçu par e-mail"><button type="button" class="go" id="uselink" style="width:auto;flex:1 1 6em">Valider</button></div></details>`)};
@@ -168,7 +172,7 @@ const KINDS=[['comptes','Qui doit quoi ?','On partage les dépenses'],['amene','
 const tabsFor=g=>KIND(g)==='amene'?TABS.filter(([k])=>k==='amn').concat(TABS.filter(([k])=>k==='ppl'||(g.share&&(k==='qdq'||k==='st')))):TABS.filter(([k])=>k!=='amn');
 const itemsLine=g=>{const it=ITEMS[g.id]||[],n=it.length,t=it.filter(i=>!i.who||!g.people.some(p=>p.id===i.who)).length;return n?`${n} chose${n>1?'s':''} prévue${n>1?'s':''}${t?` · <span class="pill">${t} sans personne</span>`:''}`:'<span class="mute">Rien de prévu pour l\'instant</span>'};
 function group(){
-  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(me&&ME&&!(g.claims||{})[me]&&!Object.values(g.claims||{}).includes(ME)){g.claims={...(g.claims||{}),[me]:ME};W(updateDoc(gRef(g.id),{claims:g.claims}))}if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
+  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(me&&ME&&(g.claims||{})[me]!==ME&&local.groups[g.id]===me){const cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[me]=ME;g.claims=cl;W(updateDoc(gRef(g.id),{claims:g.claims}))}if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
   $('home').hidden=true;$('group').hidden=false;$('fab').hidden=!me||KIND(G())==='amene'||tab!=='ops';$('fab').setAttribute('aria-label','Ajouter une dépense');
   $('gban').style.cssText=ban(g.color,g.photo,1);$('gname').textContent=g.name;{const w=whenText(g);$('gwhen').innerHTML=okD(g.when)||okT(g.time)||g.place?esc(whenText({when:g.when,time:g.time}))+(g.place&&typeof g.place==='string'?`${okD(g.when)||okT(g.time)?' · ':''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.place)}" target="_blank" rel="noopener" style="color:#fff">${esc(g.place)}</a>`:''):''}$('gtot').style.fontSize=KIND(g)==='amene'?'24px':'';$('gtot').style.lineHeight=KIND(g)==='amene'?'1.3':'';$('gtot').innerHTML=KIND(g)==='amene'?(g.share?eur(total)+' · ':'')+itemsLine(g).replace(/<[^>]+>/g,''):eur(total);
   $('tabs').innerHTML=tabsFor(g).map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
