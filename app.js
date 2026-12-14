@@ -34,7 +34,8 @@ const nm=(g,id)=>(g.people.find(p=>p.id===id)||{name:'?'}).name;
 const col=(g,id)=>PAL[Math.max(0,g.people.findIndex(p=>p.id===id))%PAL.length];
 let PROFILES={},PPH;
 const uidOf=(g,pid)=>(g.claims||{})[pid];
-const profOf=(g,pid)=>PROFILES[uidOf(g,pid)]||null;
+const PT=p=>typeof p.parts==='number'&&p.parts>=0?p.parts:1;
+const profOf=(g,pid)=>PROFILES[pid===myPid(g)?ME:uidOf(g,pid)]||null;
 const okW=s=>typeof s==='string'&&/^[+0-9 .]{6,20}$/.test(s.trim());
 const weroOf=(g,pid)=>{const p=profOf(g,pid);return p&&okW(p.wero)?p.wero.trim():''};
 const weroLines=(g,tr)=>{const L=[...new Set(tr.map(t=>t.t))].filter(id=>weroOf(g,id)).map(id=>`- ${nm(g,id)} : ${weroOf(g,id)}`);return L.length?'\n\nPour rembourser par Wero :\n'+L.join('\n'):''};
@@ -139,7 +140,7 @@ const KINDS=[['comptes','Qui doit quoi ?','On partage les dépenses'],['amene','
 const tabsFor=g=>KIND(g)==='amene'?TABS.filter(([k])=>k==='amn').concat(TABS.filter(([k])=>k==='ppl'||(g.share&&(k==='qdq'||k==='st')))):TABS.filter(([k])=>k!=='amn');
 const itemsLine=g=>{const it=ITEMS[g.id]||[],n=it.length,t=it.filter(i=>!i.who||!g.people.some(p=>p.id===i.who)).length;return n?`${n} chose${n>1?'s':''} prévue${n>1?'s':''}${t?` · <span class="pill">${t} sans personne</span>`:''}`:'<span class="mute">Rien de prévu pour l\'instant</span>'};
 function group(){
-  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
+  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(me&&ME&&!(g.claims||{})[me]&&!Object.values(g.claims||{}).includes(ME)){g.claims={...(g.claims||{}),[me]:ME};W(updateDoc(gRef(g.id),{claims:g.claims}))}if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
   $('home').hidden=true;$('group').hidden=false;$('fab').hidden=!me||KIND(G())==='amene'||tab!=='ops';$('fab').setAttribute('aria-label','Ajouter une dépense');
   $('gban').style.cssText=ban(g.color,g.photo,1);$('gname').textContent=g.name;{const w=whenText(g);$('gwhen').innerHTML=okD(g.when)||okT(g.time)||g.place?esc(whenText({when:g.when,time:g.time}))+(g.place&&typeof g.place==='string'?`${okD(g.when)||okT(g.time)?' · ':''}<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.place)}" target="_blank" rel="noopener" style="color:#fff">${esc(g.place)}</a>`:''):''}$('gtot').innerHTML=KIND(g)==='amene'?(g.share?eur(total)+' · ':'')+itemsLine(g).replace(/<[^>]+>/g,''):eur(total);
   $('tabs').innerHTML=tabsFor(g).map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
@@ -165,7 +166,7 @@ function group(){
     :'<p class="mute" style="padding:20px 0">Rien pour l\'instant. Ajoutez ce qu\'il faut apporter : entrée, dessert, vin, pain… Chacun peut cocher ce qu\'il prend.</p>')+(g.share?'<p class="mute">Touchez « Prix » pour indiquer ce que vous avez payé : la dépense s\'ajoute toute seule dans « Qui doit quoi ? ».</p>':'');
   }
   if(tab==='ppl'){
-    h+='<h3>Participants et parts par défaut</h3><p class="mute" style="margin:8px 0 0">Touchez votre rond pour mettre votre photo de profil : elle apparaîtra dans tous vos événements.</p>'+g.people.map(p=>{const cl=(g.claims||{})[p.id];return `<div class="row">${p.id===me?`<label class="avp" aria-label="Ma photo de profil">${av(g,p.id)}<input type="file" accept="image/*" data-avp="1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>`:av(g,p.id)}<div class="grow"><input value="${esc(p.name)}" data-rn="${esc(p.id)}" aria-label="Nom"><div class="mute">${p.id===me?'C\'est vous':cl?'A rejoint le groupe':'<button class="link" style="font-size:14px;padding:0;min-height:32px" data-me="'+esc(p.id)+'">C\'est moi ?</button>'}</div></div><div class="st"><button data-pp="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(+p.parts||1)}</b><button data-pp="${esc(p.id)}|1" aria-label="Plus">+</button></div>${g.people.length>1?`<button class="x" data-px="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">✕</button>`:''}</div>`}).join('')+
+    h+='<h3>Participants et parts par défaut</h3><p class="mute" style="margin:8px 0 0">Touchez votre rond pour mettre votre photo de profil : elle apparaîtra dans tous vos événements. Mettez 0 part à quelqu'un qui ne participe pas aux dépenses par défaut.</p>'+g.people.map(p=>{const cl=(g.claims||{})[p.id];return `<div class="row">${p.id===me?`<label class="avp" aria-label="Ma photo de profil">${av(g,p.id)}<input type="file" accept="image/*" data-avp="1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>`:av(g,p.id)}<div class="grow"><input value="${esc(p.name)}" data-rn="${esc(p.id)}" aria-label="Nom"><div class="mute">${p.id===me?'C\'est vous':cl?'A rejoint le groupe':'<button class="link" style="font-size:14px;padding:0;min-height:32px" data-me="'+esc(p.id)+'">C\'est moi ?</button>'}</div></div><div class="st"><button data-pp="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(PT(p))}</b><button data-pp="${esc(p.id)}|1" aria-label="Plus">+</button></div>${g.people.length>1?`<button class="x" data-px="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">✕</button>`:''}</div>`}).join('')+
       (me?`<form id="np" style="display:flex;gap:8px;margin-top:14px"><input id="npn" maxlength="40" placeholder="Prénom"><button class="go" style="width:auto">Ajouter</button></form>`:'');
   }
   if(tab==='st'){
@@ -203,7 +204,7 @@ function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)retu
   <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;background:var(--bg)" data-del="${esc(e.id)}">Supprimer</button></div>`)}
 
 function form(e,pre){const g=G();if(!g.people.length)return;
-  F=e?{...e,shares:{...e.shares}}:{label:'',amount:'',payer:myPid(g)||g.people[0].id,date:today(),shares:Object.fromEntries(g.people.map(p=>[p.id,+p.parts||1])),...(pre||{})};
+  F=e?{...e,shares:{...e.shares}}:{label:'',amount:'',payer:myPid(g)||g.people[0].id,date:today(),shares:Object.fromEntries(g.people.map(p=>[p.id,PT(p)])),...(pre||{})};
   g.people.forEach(p=>{if(!(p.id in F.shares))F.shares[p.id]=0});
   sheet(`<h1 class="P" style="font-size:24px;text-align:center">${e?'Modifier la dépense':'Nouvelle dépense'}</h1>
   <form id="ef"><label for="fl">Titre</label><input id="fl" maxlength="100" required placeholder="Ex. Huîtres" value="${esc(F.label)}">
@@ -247,7 +248,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(d.edit)form((EXP[gid]||[]).find(e=>e.id===d.edit));
   if(d.del){if(b.dataset.sure){W(deleteDoc(expRef(gid,d.del)));close()}else{b.dataset.sure=1;b.textContent='Confirmer la suppression'}}
   if(d.fs){const [id,s]=d.fs.split('|');F.shares[id]=Math.max(0,Math.round((F.shares[id]+s*.5)*2)/2);shares()}
-  if(d.pp){const [id,s]=d.pp.split('|');W(updateDoc(gRef(gid),{people:g.people.map(p=>p.id===id?{...p,parts:Math.max(.5,Math.round(((+p.parts||1)+s*.5)*2)/2)}:p)}))}
+  if(d.pp){const [id,s]=d.pp.split('|');W(updateDoc(gRef(gid),{people:g.people.map(p=>p.id===id?{...p,parts:Math.max(0,Math.round((PT(p)+s*.5)*2)/2)}:p)}))}
   if(d.px){const id=d.px,E=EXP[gid]||[],n=nm(g,id);
     if(E.some(e=>e.payer===id)){toast(n+' a payé des dépenses : supprimez-les ou changez qui a payé avant de retirer cette personne.');return}
     if(E.some(e=>{const sh=e.shares||{};return sh[id]>0&&!Object.keys(sh).some(k=>k!==id&&sh[k]>0)})){toast(n+' est le seul concerné par une dépense ou un remboursement : supprimez-le d\'abord.');return}
@@ -310,7 +311,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   if(f.id==='cef'){const em=$('cem').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){$('cemm').textContent='Indiquez une adresse e-mail valide.';return}f.querySelector('.go').disabled=true;const ok=await completeLink(em,PENDING_LINK);f.querySelector('.go').disabled=false;if(ok){PENDING_LINK=null;close()}else $('cemm').textContent='Connexion impossible avec cette adresse.';return}
   if(f.id==='prf'){const n=$('pnm').value.trim();if(!n)return;SAVENAME(n);W(S_merge(['profiles',ME],{name:n,wero:okW($('pwe').value)?$('pwe').value.trim():null,at:Date.now()}));close();return}
   if(f.id==='pf'){const id=f.dataset.it,i=(ITEMS[gid]||[]).find(x=>x.id===id);if(!i)return;const a=Math.round(parseFloat(($('pa').value||'').replace(/\s/g,'').replace(',','.'))*100)/100,w=$('pw').value,t=tagVal();
-    if(a>0){W(S_upd(['groups',gid,'items',id],{price:a,who:w,tag:t||null}));W(S_set(['groups',gid,'exp','it'+id],{label:i.label,amount:a,payer:w,shares:Object.fromEntries(g.people.map(p=>[p.id,+p.parts||1])),date:today(),tag:t||null,fromItem:id,by:ME,at:Date.now()}));saveTag(g,t)}
+    if(a>0){W(S_upd(['groups',gid,'items',id],{price:a,who:w,tag:t||null}));W(S_set(['groups',gid,'exp','it'+id],{label:i.label,amount:a,payer:w,shares:Object.fromEntries(g.people.map(p=>[p.id,PT(p)])),date:today(),tag:t||null,fromItem:id,by:ME,at:Date.now()}));saveTag(g,t)}
     else{W(S_upd(['groups',gid,'items',id],{price:null}));W(S_del(['groups',gid,'exp','it'+id]))}
     close();return}
   if(f.id==='itf'){const l=$('itl').value.trim();if(!l)return;W(setDoc(doc(fs,'groups',gid,'items',rid(12)),{label:l,who:$('itw').value||null,done:false,by:ME,at:Date.now()}));$('itl').value='';return}
