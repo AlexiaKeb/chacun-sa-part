@@ -249,14 +249,14 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(d.fs){const [id,s]=d.fs.split('|');F.shares[id]=Math.max(0,Math.round((F.shares[id]+s*.5)*2)/2);shares()}
   if(d.pp){const [id,s]=d.pp.split('|');W(updateDoc(gRef(gid),{people:g.people.map(p=>p.id===id?{...p,parts:Math.max(.5,Math.round(((+p.parts||1)+s*.5)*2)/2)}:p)}))}
   if(d.px){const id=d.px,E=EXP[gid]||[],n=nm(g,id);
-    if(E.some(e=>e.payer===id)){toast(n+' a payé des dépenses : supprimez-les ou changez qui a payé avant de le retirer.');return}
+    if(E.some(e=>e.payer===id)){toast(n+' a payé des dépenses : supprimez-les ou changez qui a payé avant de retirer cette personne.');return}
     if(E.some(e=>{const sh=e.shares||{};return sh[id]>0&&!Object.keys(sh).some(k=>k!==id&&sh[k]>0)})){toast(n+' est le seul concerné par une dépense ou un remboursement : supprimez-le d\'abord.');return}
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Retirer ?';b.style.width='auto';b.style.color='var(--red)';return}
     E.forEach(e=>{const sh=e.shares||{};if(id in sh){const ns={...sh};delete ns[id];W(updateDoc(expRef(gid,e.id),{shares:ns}))}});
     (ITEMS[gid]||[]).forEach(i=>{if(i.who===id)W(updateDoc(doc(fs,'groups',gid,'items',i.id),{who:null}))});
     const cl={...(g.claims||{})};delete cl[id];W(updateDoc(gRef(gid),{people:g.people.filter(p=>p.id!==id),claims:cl}));
     if(local.groups[gid]===id){local.groups[gid]=null;saveLocal()}
-    toast(n+' a été retiré. Les dépenses sont recalculées sans lui.');return}
+    toast(n+' ne fait plus partie du groupe. Les comptes sont recalculés.');return}
   if(d.me)claim(d.me);
   if(d.paid){const [f,t,c]=d.paid.split('|');W(setDoc(expRef(gid,rid(12)),{label:'Remboursement',amount:+c/100,payer:f,shares:{[t]:1},date:today(),rmb:true,by:ME,byName:nm(g,myPid(g)||''),at:Date.now()}))}
   if(d.gk){$('gk').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('gsh').hidden=d.gk!=='amene'}
