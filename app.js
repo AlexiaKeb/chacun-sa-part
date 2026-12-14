@@ -185,7 +185,7 @@ function group(){
   let h=instBanner()+`<button class="go" id="invite" style="margin-top:16px">Partager l'événement</button>`;
   if(!me){h=`<div class="mine" style="background:var(--soft)"><b class="P" style="font-size:18px">Qui êtes-vous dans ce groupe ?</b><div class="mute" style="margin:4px 0 10px">Touchez votre prénom. Ensuite vous pourrez ajouter vos dépenses.</div>${sugBtn(g)}<div style="display:flex;flex-wrap:wrap;gap:8px">${g.people.map(p=>`<button class="go" style="width:auto;border-radius:12px;padding:0 18px" data-me="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><form id="np" style="display:flex;gap:8px;margin-top:12px"><input id="npn" maxlength="40" placeholder="Pas dans la liste ? Votre prénom" value="${sugBtn(g)?'':esc(myName())}"><button class="go" style="width:auto">Ajouter</button></form></div>`}
   if(tab==='ops'){
-    const by={};(EXP[g.id]||[]).slice().sort((a,b)=>String(b.date).localeCompare(a.date)||(b.at||0)-(a.at||0)).forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+    const by={};(EXP[g.id]||[]).filter(e=>!e.rmb).sort((a,b)=>String(b.date).localeCompare(a.date)||(b.at||0)-(a.at||0)).forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
     h+=Object.entries(by).map(([d,es])=>{const [y,m,dd]=String(d).split('-').map(Number);
       const t=d===today()?'Aujourd\'hui':d===today(-1)?'Hier':new Date(y,m-1,dd).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
       return `<h3>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</h3>`+es.map(e=>{const n=Object.values(e.shares||{}).filter(v=>v>0).length;
@@ -194,7 +194,11 @@ function group(){
   if(tab==='qdq'){
     const T=t=>`<div class="tr"><div>${av(g,t.f)}<b>${esc(who(g,t.f))}</b></div><div><div class="mute">doit à</div><div class="P" style="color:var(--green);font-size:22px">›››</div><b>${eur(t.c/100)}</b></div><div>${av(g,t.t)}<b>${esc(who(g,t.t))}</b></div></div><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;padding-bottom:12px;border-bottom:1px solid var(--line)"><button class="link" data-paid="${esc(t.f+'|'+t.t+'|'+t.c)}">C'est déjà remboursé ?</button><button class="link" data-rem="${esc(t.f+'|'+t.t+'|'+t.c)}">Envoyer un rappel</button>${weroOf(g,t.t)?`<div class="mute" style="margin-top:4px">Wero de ${esc(nm(g,t.t))} : ${esc(weroOf(g,t.t))} · <button class="link" style="font-size:14px;padding:0" data-cw="${esc(weroOf(g,t.t))}">Copier</button></div>`:''}</div>`;
     const a=tr.filter(t=>me&&t.t===me),b=tr.filter(t=>me&&t.f===me),c=tr.filter(t=>!me||(t.t!==me&&t.f!==me));
-    h+=(((a.length?'<h3>On vous doit</h3>'+a.map(T).join(''):'')+(b.length?'<h3>Vous devez</h3>'+b.map(T).join(''):'')+(c.length?`<h3>${me?'Autres participants':'Remboursements'}</h3>`+c.map(T).join(''):''))||'<p class="mute" style="padding:20px 0">Tout le monde est quitte.</p>')+`<div style="margin-top:28px">${closeBar(g)}</div>`;
+    h+=(((a.length?'<h3>On vous doit</h3>'+a.map(T).join(''):'')+(b.length?'<h3>Vous devez</h3>'+b.map(T).join(''):'')+(c.length?`<h3>${me?'Autres participants':'Remboursements'}</h3>`+c.map(T).join(''):''))||'<p class="mute" style="padding:20px 0">Tout le monde est quitte.</p>')
+    const rb=(EXP[g.id]||[]).filter(e=>e.rmb).sort((x,y)=>String(y.date).localeCompare(x.date)||(y.at||0)-(x.at||0));
+    if(rb.length)h+='<h3 style="margin-top:26px">Remboursements déjà faits</h3><p class="mute" style="margin:2px 0 6px;font-size:13px">Touchez une ligne pour la voir ou l\'annuler.</p>'+rb.map(e=>{const [y,m,dd]=String(e.date).split('-').map(Number),dt=y?new Date(y,m-1,dd).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
+      return `<button class="op" data-op="${esc(e.id)}"><div class="row">${av(g,e.payer)}<div class="grow"><b class="P">${esc(who(g,e.payer))} → ${esc(who(g,Object.keys(e.shares||{})[0]))}</b><div class="mute">✓ remboursé${dt?' le '+esc(dt):''}</div></div><span class="amt">${eur(+e.amount||0)}</span></div></button>`}).join('');
+    h+=`<div style="margin-top:28px">${closeBar(g)}</div>`;
   }
 
   if(tab==='amn'){const it=(ITEMS[g.id]||[]).slice().sort((a,b)=>(a.at||0)-(b.at||0)),todo=it.filter(i=>!i.who||!g.people.some(p=>p.id===i.who)).length,pl=it.length>1?'s':'';
@@ -239,7 +243,7 @@ function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)retu
   const cents=splitC(e.amount,ids,sh);
   sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?'remboursement':'payé par '+esc(who(g,e.payer))} · ${eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
   ${okRc(e.receipt)?`<h3>Ticket</h3><img src="${e.receipt}" alt="Photo du ticket" style="width:100%;border-radius:12px;margin-top:8px">`:''}<h3>Répartition</h3>${ids.map((i,k)=>`<div class="row"><span class="grow">${esc(who(g,i))}${e.rmb?'':` (${fp(sh[i])} part${sh[i]>1?'s':''})`}</span><b>${eur(cents[k]/100)}</b></div>`).join('')}
-  <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" style="flex:2;width:auto;margin:0" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;min-width:0;width:auto;margin:0;background:var(--bg)" data-del="${esc(e.id)}">Supprimer</button></div>`)}
+  <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" style="flex:2;width:auto;margin:0" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;min-width:0;width:auto;margin:0;background:var(--bg)" data-del="${esc(e.id)}">${e.rmb?'Annuler ce remboursement':'Supprimer'}</button></div>`)}
 
 function form(e,pre){const g=G();if(!g.people.length)return;
   F=e?{...e,shares:{...e.shares}}:{label:'',amount:'',payer:myPid(g)||g.people[0].id,date:today(),shares:Object.fromEntries(g.people.map(p=>[p.id,PT(p)])),...(pre||{})};
