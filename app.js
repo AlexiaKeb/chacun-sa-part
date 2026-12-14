@@ -165,7 +165,7 @@ function group(){
     :'<p class="mute" style="padding:20px 0">Rien pour l\'instant. Ajoutez ce qu\'il faut apporter : entrée, dessert, vin, pain… Chacun peut cocher ce qu\'il prend.</p>')+(g.share?'<p class="mute">Touchez « Prix » pour indiquer ce que vous avez payé : la dépense s\'ajoute toute seule dans « Qui doit quoi ? ».</p>':'');
   }
   if(tab==='ppl'){
-    h+='<h3>Participants et parts par défaut</h3><p class="mute" style="margin:8px 0 0">Touchez votre rond pour mettre votre photo de profil : elle apparaîtra dans tous vos événements.</p>'+g.people.map(p=>{const cl=(g.claims||{})[p.id];return `<div class="row">${p.id===me?`<label class="avp" aria-label="Ma photo de profil">${av(g,p.id)}<input type="file" accept="image/*" data-avp="1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>`:av(g,p.id)}<div class="grow"><input value="${esc(p.name)}" data-rn="${esc(p.id)}" aria-label="Nom"><div class="mute">${p.id===me?'C\'est vous':cl?'A rejoint le groupe':'<button class="link" style="font-size:14px;padding:0;min-height:32px" data-me="'+esc(p.id)+'">C\'est moi ?</button>'}</div></div><div class="st"><button data-pp="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(+p.parts||1)}</b><button data-pp="${esc(p.id)}|1" aria-label="Plus">+</button></div></div>`}).join('')+
+    h+='<h3>Participants et parts par défaut</h3><p class="mute" style="margin:8px 0 0">Touchez votre rond pour mettre votre photo de profil : elle apparaîtra dans tous vos événements.</p>'+g.people.map(p=>{const cl=(g.claims||{})[p.id];return `<div class="row">${p.id===me?`<label class="avp" aria-label="Ma photo de profil">${av(g,p.id)}<input type="file" accept="image/*" data-avp="1" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>`:av(g,p.id)}<div class="grow"><input value="${esc(p.name)}" data-rn="${esc(p.id)}" aria-label="Nom"><div class="mute">${p.id===me?'C\'est vous':cl?'A rejoint le groupe':'<button class="link" style="font-size:14px;padding:0;min-height:32px" data-me="'+esc(p.id)+'">C\'est moi ?</button>'}</div></div><div class="st"><button data-pp="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(+p.parts||1)}</b><button data-pp="${esc(p.id)}|1" aria-label="Plus">+</button></div>${g.people.length>1?`<button class="x" data-px="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">✕</button>`:''}</div>`}).join('')+
       (me?`<form id="np" style="display:flex;gap:8px;margin-top:14px"><input id="npn" maxlength="40" placeholder="Prénom"><button class="go" style="width:auto">Ajouter</button></form>`:'');
   }
   if(tab==='st'){
@@ -248,6 +248,15 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(d.del){if(b.dataset.sure){W(deleteDoc(expRef(gid,d.del)));close()}else{b.dataset.sure=1;b.textContent='Confirmer la suppression'}}
   if(d.fs){const [id,s]=d.fs.split('|');F.shares[id]=Math.max(0,Math.round((F.shares[id]+s*.5)*2)/2);shares()}
   if(d.pp){const [id,s]=d.pp.split('|');W(updateDoc(gRef(gid),{people:g.people.map(p=>p.id===id?{...p,parts:Math.max(.5,Math.round(((+p.parts||1)+s*.5)*2)/2)}:p)}))}
+  if(d.px){const id=d.px,E=EXP[gid]||[],n=nm(g,id);
+    if(E.some(e=>e.payer===id)){toast(n+' a payé des dépenses : supprimez-les ou changez qui a payé avant de le retirer.');return}
+    if(E.some(e=>{const sh=e.shares||{};return sh[id]>0&&!Object.keys(sh).some(k=>k!==id&&sh[k]>0)})){toast(n+' est le seul concerné par une dépense ou un remboursement : supprimez-le d\'abord.');return}
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Retirer ?';b.style.width='auto';b.style.color='var(--red)';return}
+    E.forEach(e=>{const sh=e.shares||{};if(id in sh){const ns={...sh};delete ns[id];W(updateDoc(expRef(gid,e.id),{shares:ns}))}});
+    (ITEMS[gid]||[]).forEach(i=>{if(i.who===id)W(updateDoc(doc(fs,'groups',gid,'items',i.id),{who:null}))});
+    const cl={...(g.claims||{})};delete cl[id];W(updateDoc(gRef(gid),{people:g.people.filter(p=>p.id!==id),claims:cl}));
+    if(local.groups[gid]===id){local.groups[gid]=null;saveLocal()}
+    toast(n+' a été retiré. Les dépenses sont recalculées sans lui.');return}
   if(d.me)claim(d.me);
   if(d.paid){const [f,t,c]=d.paid.split('|');W(setDoc(expRef(gid,rid(12)),{label:'Remboursement',amount:+c/100,payer:f,shares:{[t]:1},date:today(),rmb:true,by:ME,byName:nm(g,myPid(g)||''),at:Date.now()}))}
   if(d.gk){$('gk').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('gsh').hidden=d.gk!=='amene'}
