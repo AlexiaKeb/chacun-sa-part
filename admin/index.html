@@ -10,20 +10,21 @@
 <style>
 :root{--v:#7c5cff;--p:#ff5ca8;--ink:#1b1838;--mute:#6e6a8a;--line:#ece8f7;--soft:#f4f0ff;--bg:#f8f7fd}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
 .w{max-width:980px;margin:0 auto;padding:20px 18px 60px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 header .b{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
 header img{width:38px;height:38px}
 .mute{color:var(--mute);font-size:14px}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:28px 0 10px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+@media(max-width:420px){.k .n{font-size:28px}.k{padding:14px}}
 .k{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 4px 18px rgba(27,24,56,.06)}
 .k .l{color:var(--mute);font-size:14px}
 .k .n{font-size:34px;font-weight:800;line-height:1.15;margin:2px 0}
 .k .s{font-size:13px;color:var(--mute)}
 .card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 18px rgba(27,24,56,.06)}
-.chart svg{width:100%;height:auto;display:block}
+.chart svg{width:100%;max-width:100%;height:auto;display:block}
 button,input{font:inherit;min-height:44px;border-radius:12px}
 button{border:0;cursor:pointer;background:linear-gradient(135deg,var(--v),var(--p));color:#fff;font-weight:700;padding:0 18px}
 button.sec{background:var(--soft);color:var(--v)}
@@ -33,6 +34,9 @@ input{border:1px solid var(--line);padding:0 12px;background:#fff;width:100%}
 .row{display:flex;gap:8px;margin-top:10px}
 .err{color:#d6336c}
 .note{font-size:13px;color:var(--mute);margin-top:22px}
+.help{font-size:14px;color:var(--mute);margin:-4px 0 10px}
+.sum{background:linear-gradient(135deg,#7c5cff,#ff5ca8);color:#fff;font-size:17px}.sum .l{font-size:13px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}.sum p{margin:6px 0}
+h2{text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important;font-size:20px!important}
 </style>
 </head>
 <body>
@@ -77,11 +81,11 @@ const sm=async(q,f)=>{try{return (await getAggregateFromServer(q,{s:sum(f)})).da
 const show=v=>v===null?'—':nf(v);
 
 function bars(data,{h=180,color='#7c5cff',label=x=>x}={}){
-  const W=900,pl=36,pb=28,pt=14,n=data.length,max=Math.max(1,...data.map(d=>d.v)),bw=(W-pl-10)/n;
-  const nice=Math.ceil(max/ (max>10?5:1))*(max>10?5:1)||1,step=nice/ (nice>=4?4:nice);
+  const W=Math.round(Math.min(900,Math.max(320,(document.querySelector('.w')||document.body).clientWidth-76))),pl=30,pb=28,pt=14,n=data.length,max=Math.max(1,...data.map(d=>d.v)),bw=(W-pl-10)/n;
+  const step=Math.max(1,Math.ceil(max/4)),nice=step*Math.max(1,Math.ceil(max/step));
   let g='';for(let t=0;t<=nice+1e-9;t+=step){const y=pt+(h-pt-pb)*(1-t/nice);g+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#ece8f7"/><text x="${pl-8}" y="${y+4}" font-size="12" text-anchor="end" fill="#6e6a8a">${Math.round(t)}</text>`}
-  const every=Math.ceil(n/12);
-  const b=data.map((d,i)=>{const bh=(h-pt-pb)*d.v/nice,x=pl+i*bw+bw*.15,y=h-pb-bh;return `<rect x="${x}" y="${y}" width="${bw*.7}" height="${Math.max(bh,0)}" rx="4" fill="${color}"><title>${esc(d.k)} : ${d.v}</title></rect>`+(i%every===0||i===n-1?`<text x="${x+bw*.35}" y="${h-8}" font-size="12" text-anchor="middle" fill="#6e6a8a">${esc(label(d.k))}</text>`:'')}).join('');
+  const every=Math.ceil(n/(W<500?6:12));
+  const b=data.map((d,i)=>{const bh=(h-pt-pb)*d.v/nice,x=pl+i*bw+bw*.15,y=h-pb-bh;return `<rect x="${x}" y="${y}" width="${bw*.7}" height="${Math.max(bh,0)}" rx="4" fill="${color}"><title>${esc(d.k)} : ${d.v}</title></rect>`+(d.v&&bw>=16?`<text x="${x+bw*.35}" y="${y-4}" font-size="11" font-weight="700" text-anchor="middle" fill="#1b1838">${d.v}</text>`:'')+(i%every===0||i===n-1?`<text x="${x+bw*.35}" y="${h-8}" font-size="12" text-anchor="middle" fill="#6e6a8a">${esc(label(d.k))}</text>`:'')}).join('');
   return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}${b}</svg>`;
 }
 
@@ -103,30 +107,48 @@ async function load(){
   const perMonth=months.map((m,i)=>({k:m.a.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),v:mc[i]||0}));
   if([uAll,gAll].every(v=>v===null)){$('main').innerHTML='<div class="card"><b>Lecture refusée.</b><p class="mute">Les nouvelles règles de sécurité ne sont pas encore publiées dans Firebase (Firestore Database, onglet Règles).</p></div>';return}
   const K=(l,n,s='')=>`<div class="k"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`;
+  const pl=(n,one,many)=>n===null?'':(n>1?many:one);
+  const trend=(()=>{const a=visits.slice(-7).reduce((s,d)=>s+d.v,0),b=visits.slice(-14,-7).reduce((s,d)=>s+d.v,0);if(!b)return '';const p=Math.round((a-b)/b*100);return p>0?`en hausse de ${p} % par rapport à la semaine d'avant`:p<0?`en baisse de ${-p} % par rapport à la semaine d'avant`:'stable par rapport à la semaine d\'avant'})();
   $('main').innerHTML=`
-  <h2>Utilisateurs</h2><div class="kpis">
-    ${K('Comptes',show(uAll),'un compte = un téléphone ou un navigateur')}
-    ${K('Actifs sur 7 jours',show(u7),u30===null?'':show(u30)+' sur 30 jours')}
-    ${K('Nouveaux sur 30 jours',show(uNew),'')}
-    ${K('Profils avec prénom',show(prof),'')}
+  <div class="card sum"><div class="l">En bref</div>
+    <p><b>${show(u7)}</b> appareil${pl(u7,'','s')} ${pl(u7,'a','ont')} ouvert l'appli ces 7 derniers jours${trend?', '+trend:''}.</p>
+    <p><b>${show(gAll)}</b> événement${pl(gAll,'','s')} ${pl(gAll,'a été créé','ont été créés')} au total, dont <b>${show(g30)}</b> ce dernier mois.</p>
+    <p><b>${eSum===null?'—':eur(eSum)}</b> ${eSum>1?'ont été partagés':'a été partagé'} grâce à l'appli.</p></div>
+
+  <h2>Qui utilise l'appli ?</h2>
+  <p class="help">On compte des <b>appareils</b> (téléphone ou navigateur), pas des personnes : vous sur l'icône et dans Safari comptez pour 2.</p>
+  <div class="kpis">
+    ${K('Appareils actifs cette semaine',show(u7),"ont ouvert l'appli dans les 7 derniers jours")}
+    ${K('Appareils actifs ce mois',show(u30),"ont ouvert l'appli dans les 30 derniers jours")}
+    ${K('Nouveaux ce mois',show(uNew),"première ouverture dans les 30 derniers jours")}
+    ${K('Appareils au total',show(uAll),"depuis le lancement de l'appli")}
   </div>
-  <h2>Visites</h2><div class="kpis">
-    ${K("Aujourd'hui",show(vToday),'appareils différents')}
-    ${K('7 derniers jours',show(v7),'visites (1 par appareil et par jour)')}
+
+  <h2>Fréquentation</h2>
+  <p class="help">Une visite = un appareil qui ouvre l'appli dans la journée (s'il l'ouvre 10 fois, ça compte 1).</p>
+  <div class="kpis">
+    ${K("Visites aujourd'hui",show(vToday),'')}
+    ${K('Visites sur 7 jours',show(v7),'')}
   </div>
-  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Visites par jour, 30 derniers jours</div>${bars(visits,{label:k=>k.slice(8)+'/'+k.slice(5,7)})}</div>
-  <h2>Événements</h2><div class="kpis">
-    ${K('Événements',show(gAll),`${show(gC)} « Qui doit quoi ? » · ${show(gA)} « Qui amène quoi ? »`)}
-    ${K('Créés sur 30 jours',show(g30),'')}
-    ${K('Terminés',show(gClosed),'clôturés avec envoi des comptes')}
+  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Visites par jour sur 30 jours </div>${bars(visits,{label:k=>k.slice(8)+'/'+k.slice(5,7)})}</div>
+
+  <h2>Événements créés</h2>
+  <div class="kpis">
+    ${K('Événements au total',show(gAll),'')}
+    ${K('« Qui doit quoi ? »',show(gC),'partage des dépenses')}
+    ${K('« Qui amène quoi ? »',show(gA),'organisation de repas')}
+    ${K('Terminés',show(gClosed),'comptes envoyés à tous')}
   </div>
-  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Événements créés par mois</div>${bars(perMonth,{color:'#ff5ca8',h:170})}</div>
-  <h2>Contenu</h2><div class="kpis">
-    ${K('Dépenses enregistrées',show(eAll),'remboursements inclus')}
-    ${K('Montant total saisi',eSum===null?'—':eur(eSum),'remboursements inclus')}
-    ${K('Articles « Qui amène quoi ? »',show(iAll),'')}
+  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Nouveaux événements par mois</div>${bars(perMonth,{color:'#ff5ca8',h:170})}</div>
+
+  <h2>Ce que les gens y mettent</h2>
+  <div class="kpis">
+    ${K('Dépenses ajoutées',show(eAll),'remboursements compris')}
+    ${K('Argent partagé',eSum===null?'—':eur(eSum),'total des montants saisis')}
+    ${K('Choses à apporter',show(iAll),'articles des listes « Qui amène quoi ? »')}
+    ${K('Profils avec prénom',show(prof),'personnes ayant rempli « Mon profil »')}
   </div>
-  <p class="note">Chiffres anonymes, calculés à l'ouverture de la page. Les visites et l'activité des comptes sont comptées depuis le 14 décembre 2026 : les comptes existants n'apparaissent comme actifs qu'après avoir rouvert l'appli. Ces chiffres ne comptent pas les personnes, mais les appareils : une même personne sur son iPhone et dans Safari compte deux fois.</p>
+  <p class="note">Chiffres anonymes, calculés à l'ouverture de cette page : aucun nom, aucun détail d'événement. Le suivi des visites a commencé le 14 décembre 2026 ; un ancien utilisateur n'est compté comme actif qu'après avoir rouvert l'appli.</p>
   <div class="row"><button class="sec" id="reload">Actualiser</button><button class="sec" id="out">Se déconnecter</button></div>`;
   $('reload').onclick=load;$('out').onclick=()=>signOut(auth);
 }
