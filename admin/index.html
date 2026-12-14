@@ -95,7 +95,7 @@ async function load(){
   $('main').innerHTML='<p class="mute">Calcul des chiffres…</p>';
   const U=collection(db,'users'),G=collection(db,'groups'),Pr=collection(db,'profiles'),E=collectionGroup(db,'exp'),I=collectionGroup(db,'items');
   const t7=now-7*DAY,t30=now-30*DAY;
-  const [uAll,u7,u30,uNew,prof,gAll,gC,gA,gClosed,g30,eAll,eSum,iAll]=await Promise.all([
+  let [uAll,u7,u30,uNew,prof,gAll,gC,gA,gClosed,g30,eAll,eSum,iAll]=await Promise.all([
     cnt(U),cnt(query(U,where('seen','>=',t7))),cnt(query(U,where('seen','>=',t30))),cnt(query(U,where('first','>=',t30))),
     cnt(Pr),cnt(G),cnt(query(G,where('kind','==','comptes'))),cnt(query(G,where('kind','==','amene'))),cnt(query(G,where('closed','==',true))),cnt(query(G,where('at','>=',t30))),
     cnt(E),sm(E,'amount'),cnt(I)]);
@@ -105,7 +105,15 @@ async function load(){
   const vToday=visits.length?visits[29].v:null,v7=visits.slice(-7).reduce((s,d)=>s+d.v,0);
   // Événements créés par mois (6 derniers mois)
   const months=[];const d0=new Date();for(let i=5;i>=0;i--){const a=new Date(d0.getFullYear(),d0.getMonth()-i,1),b=new Date(d0.getFullYear(),d0.getMonth()-i+1,1);months.push({a,b})}
-  const mc=await Promise.all(months.map(m=>cnt(query(G,where('at','>=',m.a.getTime()),where('at','<',m.b.getTime())))));
+  let mc=await Promise.all(months.map(m=>cnt(query(G,where('at','>=',m.a.getTime()),where('at','<',m.b.getTime())))));
+  // Retirer vos propres appareils et événements
+  let admN=0,mine=[];try{const s=await getDocs(query(U,where('adm','==',true)));const ids=s.docs.map(d=>d.id);admN=ids.length;
+    for(let i=0;i<ids.length;i+=30){const gs=await getDocs(query(G,where('by','in',ids.slice(i,i+30))));gs.forEach(d=>mine.push({id:d.id,...d.data()}))}}catch(e){console.error(e)}
+  const ex=await Promise.all(mine.map(async g=>{const Ec=collection(db,'groups',g.id,'exp'),Ic=collection(db,'groups',g.id,'items');const [n,s,i]=await Promise.all([cnt(Ec),sm(Ec,'amount'),cnt(Ic)]);return {n:n||0,s:s||0,i:i||0}}));
+  const sub=(v,d)=>v===null?null:Math.max(0,v-d), mk=f=>mine.filter(f).length;
+  uAll=sub(uAll,admN);gAll=sub(gAll,mine.length);gC=sub(gC,mk(g=>g.kind!=='amene'));gA=sub(gA,mk(g=>g.kind==='amene'));gClosed=sub(gClosed,mk(g=>g.closed===true));g30=sub(g30,mk(g=>g.at>=t30));
+  eAll=sub(eAll,ex.reduce((s,x)=>s+x.n,0));eSum=sub(eSum,ex.reduce((s,x)=>s+x.s,0));iAll=sub(iAll,ex.reduce((s,x)=>s+x.i,0));
+  months.forEach((m,i)=>{mc[i]=sub(mc[i],mk(g=>g.at>=m.a.getTime()&&g.at<m.b.getTime()))});
   const perMonth=months.map((m,i)=>({k:m.a.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),v:mc[i]||0}));
   if([uAll,gAll].every(v=>v===null)){$('main').innerHTML='<div class="card"><b>Lecture refusée.</b><p class="mute">Les nouvelles règles de sécurité ne sont pas encore publiées dans Firebase (Firestore Database, onglet Règles).</p></div>';return}
   const K=(l,n,s='')=>`<div class="k"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`;
@@ -118,7 +126,7 @@ async function load(){
     <p><b>${eSum===null?'—':eur(eSum)}</b> ${eSum>1?'ont été partagés':'a été partagé'} grâce à l'appli.</p></div>
 
   <h2>Qui utilise l'appli ?</h2>
-  <p class="help">On compte des <b>appareils</b> (téléphone ou navigateur), pas des personnes : vous sur l'icône et dans Safari comptez pour 2.</p>
+  <p class="help">On compte des <b>appareils</b> (téléphone ou navigateur), pas des personnes : vous sur l'icône et dans Safari comptez pour 2. Vos propres appareils et vos événements ne sont pas comptés.</p>
   <div class="kpis">
     ${K('Appareils actifs cette semaine',show(u7),"ont ouvert l'appli dans les 7 derniers jours")}
     ${K('Appareils actifs ce mois',show(u30),"ont ouvert l'appli dans les 30 derniers jours")}
@@ -159,6 +167,7 @@ onAuthStateChanged(auth,u=>{
   $('who').textContent=u&&u.email?u.email:'';
   if(isSignInWithEmailLink(auth,location.href))return;
   if(!u||!u.email||u.email.toLowerCase()!==ADMIN){gate(u&&u.email?'Ce compte ('+u.email+') n\'a pas accès au tableau de bord.':'');return}
+  try{localStorage.setItem('csp-adm','1')}catch(e){}
   load();
 });
 </script>
