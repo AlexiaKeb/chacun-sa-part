@@ -4,12 +4,23 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function d() { return request.resource.data; }
     function txt(k, max) { return !(k in d()) || d()[k] == null || (d()[k] is string && d()[k].size() <= max); }
+    // Administratrice : lecture des statistiques uniquement
+    function isAdmin() { return request.auth != null && request.auth.token.email == 'ce.levrat@gmail.com' && request.auth.token.email_verified == true; }
 
     match /users/{userId} {
       allow read, write: if signedIn() && request.auth.uid == userId;
+      allow list: if isAdmin();
     }
+    match /stats/{day} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && d().keys().hasOnly(['v']) && d().v == 1;
+      allow update: if signedIn() && d().keys().hasOnly(['v']) && d().v == resource.data.v + 1;
+    }
+    match /{path=**}/exp/{expId} { allow list: if isAdmin(); }
+    match /{path=**}/items/{itemId} { allow list: if isAdmin(); }
     match /profiles/{userId} {
       allow get: if signedIn();
+      allow list: if isAdmin();
       allow write: if signedIn() && request.auth.uid == userId
         && txt('name', 40) && txt('photo', 60000) && txt('wero', 20);
     }
@@ -20,7 +31,7 @@ service cloud.firestore {
           && txt('photo', 750000) && txt('place', 120) && txt('color', 10);
       }
       allow get: if signedIn();
-      allow list: if false;
+      allow list: if isAdmin();
       allow create: if signedIn() && d().by == request.auth.uid && validGroup();
       allow update: if signedIn() && d().by == resource.data.by && validGroup();
       allow delete: if signedIn() && resource.data.by == request.auth.uid;

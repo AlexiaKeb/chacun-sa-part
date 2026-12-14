@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,increment} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,linkWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 
 const $=i=>document.getElementById(i);
@@ -134,6 +134,11 @@ function instSheet(){const st=(n,t)=>`<div style="display:flex;gap:12px;align-it
   const ios=`<h3>Sur iPhone</h3>${INAPP?st('!','Vous êtes dans WhatsApp ou une autre appli : touchez ••• ou l\'icône de boussole, puis <b>Ouvrir dans Safari</b>.'):''}${st(1,'Ouvrez <b>chacunsapart-app.fr</b> dans <b>Safari</b>.')}${st(2,'Touchez le bouton <b>Partager</b> <span style="font-size:18px">⬆️</span> (en bas, ou en haut à côté de l\'adresse).')}${st(3,'Faites défiler et touchez <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.')}`;
   const and=`<h3>Sur Android</h3>${BIP?'<button class="go" data-instgo="1" style="margin:10px 0">Installer l\'appli</button>':''}${st(1,'Ouvrez <b>chacunsapart-app.fr</b> dans <b>Chrome</b>.')}${st(2,'Touchez le menu <b>⋮</b> en haut à droite.')}${st(3,'Touchez <b>Ajouter à l\'écran d\'accueil</b> (ou <b>Installer l\'application</b>), puis confirmez.')}`;
   sheet(`<h1 class="P" style="font-size:24px;text-align:center">L'appli sur votre écran d'accueil</h1><p class="mute" style="text-align:center">Une icône comme une vraie appli, toujours à portée de main. Gratuit et sans téléchargement.</p>${IOS?ios+and:and+ios}<p class="mute" style="margin-top:14px">Ensuite, ouvrez toujours l\'appli depuis cette icône. Sur iPhone, si un événement n\'y apparaît pas, copiez son lien d\'invitation et collez-le dans « Rejoindre un événement avec un lien ».</p>`)}
+// Statistiques anonymes pour l'administratrice : dernière visite par compte, visites par jour (1 par appareil et par jour)
+function ping(){try{const t=today(),o={seen:Date.now()};let f=null,dd=null;try{f=localStorage.getItem('csp-f');dd=localStorage.getItem('csp-day')}catch(e){}
+  if(!f){o.first=Date.now();try{localStorage.setItem('csp-f','1')}catch(e){}}
+  setDoc(doc(fs,'users',ME),o,{merge:true}).catch(()=>{});
+  if(dd!==t){setDoc(doc(fs,'stats',t),{v:increment(1)},{merge:true}).then(()=>{try{localStorage.setItem('csp-day',t)}catch(e){}}).catch(()=>{})}}catch(e){console.error(e)}}
 function render(){if(!$('ov').hidden)return;gid&&G()?group():home()}
 function home(){
   $('home').hidden=false;whoBtn();$('group').hidden=true;$('fab').hidden=!fs;$('fab').setAttribute('aria-label','Nouveau groupe');
@@ -388,6 +393,6 @@ if(!cfg||!cfg.apiKey||cfg.apiKey.includes('A_REMPLIR')){
   joinFromHash();
   AUTH=auth;let linkDone=false;
   onAuthStateChanged(auth,u=>{if(!u){signInAnonymously(auth).catch(e=>{console.error(e);$('groups').innerHTML='<p class="mute">Connexion impossible. Vérifiez votre connexion internet puis rechargez la page.</p>'});return}
-    ME=u.uid;watchProf(ME);watchUser(ME);Object.keys(local.groups).forEach(watch);render();if(!linkDone){linkDone=true;finishEmailLink()}});
+    ME=u.uid;ping();watchProf(ME);watchUser(ME);Object.keys(local.groups).forEach(watch);render();if(!linkDone){linkDone=true;finishEmailLink()}});
 }
 home();

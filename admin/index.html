@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tableau de bord – Chacun sa part</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--v:#7c5cff;--p:#ff5ca8;--ink:#1b1838;--mute:#6e6a8a;--line:#ece8f7;--soft:#f4f0ff;--bg:#f8f7fd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header .b{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+header img{width:38px;height:38px}
+.mute{color:var(--mute);font-size:14px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:28px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.k{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 4px 18px rgba(27,24,56,.06)}
+.k .l{color:var(--mute);font-size:14px}
+.k .n{font-size:34px;font-weight:800;line-height:1.15;margin:2px 0}
+.k .s{font-size:13px;color:var(--mute)}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 4px 18px rgba(27,24,56,.06)}
+.chart svg{width:100%;height:auto;display:block}
+button,input{font:inherit;min-height:44px;border-radius:12px}
+button{border:0;cursor:pointer;background:linear-gradient(135deg,var(--v),var(--p));color:#fff;font-weight:700;padding:0 18px}
+button.sec{background:var(--soft);color:var(--v)}
+input{border:1px solid var(--line);padding:0 12px;background:#fff;width:100%}
+.gate{max-width:460px;margin:60px auto;text-align:center}
+.gate .card{text-align:left}
+.row{display:flex;gap:8px;margin-top:10px}
+.err{color:#d6336c}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+</style>
+</head>
+<body>
+<div class="w">
+  <header><div class="b"><img src="/logo.svg" alt="">Tableau de bord</div><div class="mute" id="who"></div></header>
+  <div id="main"><p class="mute">Chargement…</p></div>
+</div>
+<script src="/config.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {getFirestore,collection,collectionGroup,query,where,getCountFromServer,getAggregateFromServer,sum,getDocs} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+
+const ADMIN='ce.levrat@gmail.com';
+const app=initializeApp(window.FIREBASE_CONFIG),db=getFirestore(app),auth=getAuth(app);auth.languageCode='fr';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>new Intl.NumberFormat('fr-FR').format(n);
+const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n);
+const DAY=864e5,now=Date.now();
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+// Lien de connexion par e-mail (sans mot de passe)
+if(isSignInWithEmailLink(auth,location.href)){
+  let em='';try{em=localStorage.getItem('csp-admin-email')||''}catch(e){}
+  if(!em)em=ADMIN;
+  signInWithEmailLink(auth,em,location.href).then(()=>history.replaceState(null,'',location.pathname)).catch(e=>{console.error(e);gate('Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.')});
+}
+
+function gate(msg){
+  $('main').innerHTML=`<div class="gate"><div class="card"><b>Accès réservé à l'administratrice</b>
+  <p class="mute">Entrez votre adresse : vous recevrez un lien de connexion par e-mail. Ouvrez-le dans ce même navigateur.</p>
+  <input id="em" type="email" autocomplete="email" value="${esc(ADMIN)}"><div class="row"><button id="send">Recevoir le lien</button></div>
+  <p id="msg" class="mute ${msg?'err':''}">${esc(msg||'')}</p></div></div>`;
+  $('send').onclick=async()=>{const em=$('em').value.trim();try{localStorage.setItem('csp-admin-email',em)}catch(e){}
+    try{await sendSignInLinkToEmail(auth,em,{url:location.origin+'/admin/',handleCodeInApp:true});$('msg').className='mute';$('msg').textContent='Lien envoyé à '+em+'. Pensez à regarder dans les spams.'}
+    catch(e){console.error(e);$('msg').className='mute err';$('msg').textContent='Envoi impossible : '+(e.code||e.message)}};
+}
+
+const cnt=async q=>{try{return (await getCountFromServer(q)).data().count}catch(e){console.error(e);return null}};
+const sm=async(q,f)=>{try{return (await getAggregateFromServer(q,{s:sum(f)})).data().s||0}catch(e){console.error(e);return null}};
+const show=v=>v===null?'—':nf(v);
+
+function bars(data,{h=180,color='#7c5cff',label=x=>x}={}){
+  const W=900,pl=36,pb=28,pt=14,n=data.length,max=Math.max(1,...data.map(d=>d.v)),bw=(W-pl-10)/n;
+  const nice=Math.ceil(max/ (max>10?5:1))*(max>10?5:1)||1,step=nice/ (nice>=4?4:nice);
+  let g='';for(let t=0;t<=nice+1e-9;t+=step){const y=pt+(h-pt-pb)*(1-t/nice);g+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#ece8f7"/><text x="${pl-8}" y="${y+4}" font-size="12" text-anchor="end" fill="#6e6a8a">${Math.round(t)}</text>`}
+  const every=Math.ceil(n/12);
+  const b=data.map((d,i)=>{const bh=(h-pt-pb)*d.v/nice,x=pl+i*bw+bw*.15,y=h-pb-bh;return `<rect x="${x}" y="${y}" width="${bw*.7}" height="${Math.max(bh,0)}" rx="4" fill="${color}"><title>${esc(d.k)} : ${d.v}</title></rect>`+(i%every===0||i===n-1?`<text x="${x+bw*.35}" y="${h-8}" font-size="12" text-anchor="middle" fill="#6e6a8a">${esc(label(d.k))}</text>`:'')}).join('');
+  return `<svg viewBox="0 0 ${W} ${h}" role="img">${g}${b}</svg>`;
+}
+
+async function load(){
+  $('main').innerHTML='<p class="mute">Calcul des chiffres…</p>';
+  const U=collection(db,'users'),G=collection(db,'groups'),Pr=collection(db,'profiles'),E=collectionGroup(db,'exp'),I=collectionGroup(db,'items');
+  const t7=now-7*DAY,t30=now-30*DAY;
+  const [uAll,u7,u30,uNew,prof,gAll,gC,gA,gClosed,g30,eAll,eSum,iAll]=await Promise.all([
+    cnt(U),cnt(query(U,where('seen','>=',t7))),cnt(query(U,where('seen','>=',t30))),cnt(query(U,where('first','>=',t30))),
+    cnt(Pr),cnt(G),cnt(query(G,where('kind','==','comptes'))),cnt(query(G,where('kind','==','amene'))),cnt(query(G,where('closed','==',true))),cnt(query(G,where('at','>=',t30))),
+    cnt(E),sm(E,'amount'),cnt(I)]);
+  // Visites par jour (30 derniers jours)
+  let visits=[];try{const snap=await getDocs(collection(db,'stats'));const m={};snap.forEach(d=>m[d.id]=d.data().v||0);
+    for(let i=29;i>=0;i--){const d=new Date(now-i*DAY),k=ymd(d);visits.push({k,v:m[k]||0})}}catch(e){console.error(e)}
+  const vToday=visits.length?visits[29].v:null,v7=visits.slice(-7).reduce((s,d)=>s+d.v,0);
+  // Événements créés par mois (6 derniers mois)
+  const months=[];const d0=new Date();for(let i=5;i>=0;i--){const a=new Date(d0.getFullYear(),d0.getMonth()-i,1),b=new Date(d0.getFullYear(),d0.getMonth()-i+1,1);months.push({a,b})}
+  const mc=await Promise.all(months.map(m=>cnt(query(G,where('at','>=',m.a.getTime()),where('at','<',m.b.getTime())))));
+  const perMonth=months.map((m,i)=>({k:m.a.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),v:mc[i]||0}));
+  if([uAll,gAll].every(v=>v===null)){$('main').innerHTML='<div class="card"><b>Lecture refusée.</b><p class="mute">Les nouvelles règles de sécurité ne sont pas encore publiées dans Firebase (Firestore Database, onglet Règles).</p></div>';return}
+  const K=(l,n,s='')=>`<div class="k"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`;
+  $('main').innerHTML=`
+  <h2>Utilisateurs</h2><div class="kpis">
+    ${K('Comptes',show(uAll),'un compte = un téléphone ou un navigateur')}
+    ${K('Actifs sur 7 jours',show(u7),u30===null?'':show(u30)+' sur 30 jours')}
+    ${K('Nouveaux sur 30 jours',show(uNew),'')}
+    ${K('Profils avec prénom',show(prof),'')}
+  </div>
+  <h2>Visites</h2><div class="kpis">
+    ${K("Aujourd'hui",show(vToday),'appareils différents')}
+    ${K('7 derniers jours',show(v7),'visites (1 par appareil et par jour)')}
+  </div>
+  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Visites par jour, 30 derniers jours</div>${bars(visits,{label:k=>k.slice(8)+'/'+k.slice(5,7)})}</div>
+  <h2>Événements</h2><div class="kpis">
+    ${K('Événements',show(gAll),`${show(gC)} « Qui doit quoi ? » · ${show(gA)} « Qui amène quoi ? »`)}
+    ${K('Créés sur 30 jours',show(g30),'')}
+    ${K('Terminés',show(gClosed),'clôturés avec envoi des comptes')}
+  </div>
+  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">Événements créés par mois</div>${bars(perMonth,{color:'#ff5ca8',h:170})}</div>
+  <h2>Contenu</h2><div class="kpis">
+    ${K('Dépenses enregistrées',show(eAll),'remboursements inclus')}
+    ${K('Montant total saisi',eSum===null?'—':eur(eSum),'remboursements inclus')}
+    ${K('Articles « Qui amène quoi ? »',show(iAll),'')}
+  </div>
+  <p class="note">Chiffres anonymes, calculés à l'ouverture de la page. Les visites et l'activité des comptes sont comptées depuis le 14 décembre 2026 : les comptes existants n'apparaissent comme actifs qu'après avoir rouvert l'appli. Ces chiffres ne comptent pas les personnes, mais les appareils : une même personne sur son iPhone et dans Safari compte deux fois.</p>
+  <div class="row"><button class="sec" id="reload">Actualiser</button><button class="sec" id="out">Se déconnecter</button></div>`;
+  $('reload').onclick=load;$('out').onclick=()=>signOut(auth);
+}
+
+onAuthStateChanged(auth,u=>{
+  $('who').textContent=u&&u.email?u.email:'';
+  if(isSignInWithEmailLink(auth,location.href))return;
+  if(!u||!u.email||u.email.toLowerCase()!==ADMIN){gate(u&&u.email?'Ce compte ('+u.email+') n\'a pas accès au tableau de bord.':'');return}
+  load();
+});
+</script>
+</body>
+</html>
