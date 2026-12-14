@@ -93,6 +93,21 @@ const PIEW=encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="
 const ban=(c,ph,dark)=>(ph=okPh(ph))?`background:linear-gradient(rgba(0,0,0,${dark?.3:0}),rgba(0,0,0,${dark?.45:0})),url('${ph}') center/cover`:`background:url('data:image/svg+xml,${PIEW}') right -26px bottom -40px/170px 170px no-repeat,linear-gradient(160deg,${/^#[0-9a-f]{6}$/i.test(c)?c:'#12b886'},#1b1f3b)`;
 function shrink(file){return new Promise((ok,ko)=>{const im=new Image();im.onerror=ko;im.onload=()=>{const s=Math.min(1,900/im.width),cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);let q=.7,u=cv.toDataURL('image/jpeg',q);while(u.length>600000&&q>.3){q-=.1;u=cv.toDataURL('image/jpeg',q)}ok(u)};im.src=URL.createObjectURL(file)})}
 
+// Remboursements : le moins de virements possible.
+// On cherche le plus grand nombre de petits groupes qui s'équilibrent entre eux (somme nulle) ;
+// chaque groupe de k personnes se règle en k-1 virements.
+function settle(net){
+  const L=Object.entries(net).map(([id,v])=>({id,v,c:Math.round(v*100)}));
+  let r=L.reduce((s,x)=>s+x.c,0);if(r&&L.length){const R=L.map(x=>({x,f:x.v*100-x.c})).sort((a,b)=>r>0?a.f-b.f:b.f-a.f);for(let k=0;r&&k<R.length*3;k++){const e=R[k%R.length].x,d=r>0?1:-1;e.c-=d;r-=d}}
+  const B=L.filter(x=>x.c).map(({id,c})=>({id,c})),n=B.length,tr=[];
+  const pay=G=>{const cr=G.filter(x=>x.c>0).map(x=>({...x})).sort((a,b)=>b.c-a.c),db=G.filter(x=>x.c<0).map(x=>({id:x.id,c:-x.c})).sort((a,b)=>b.c-a.c);
+    for(let i=0,j=0;i<db.length&&j<cr.length;){const m=Math.min(db[i].c,cr[j].c);if(m)tr.push({f:db[i].id,t:cr[j].id,c:m});db[i].c-=m;cr[j].c-=m;if(!db[i].c)i++;if(!cr[j].c)j++}};
+  if(!n)return tr;if(n>16){pay(B);return tr}
+  const N=1<<n,sum=new Int32Array(N),dp=new Int8Array(N);
+  for(let m=1;m<N;m++){const i=31-Math.clz32(m&-m);sum[m]=sum[m&(m-1)]+B[i].c;let best=0;for(let k=0;k<n;k++)if(m>>k&1){const v=dp[m^(1<<k)];if(v>best)best=v}dp[m]=best+(sum[m]===0?1:0)}
+  const seq=[];for(let m=N-1;m;){const z=sum[m]===0?1:0;for(let k=0;k<n;k++)if(m>>k&1&&dp[m^(1<<k)]+z===dp[m]){seq.push(k);m^=1<<k;break}}
+  seq.reverse();let grp=[],acc=0;for(const k of seq){grp.push(B[k]);acc+=B[k].c;if(acc===0){pay(grp);grp=[]}}if(grp.length)pay(grp);
+  return tr}
 function calc(g){
   const net={},paid={},cost={};g.people.forEach(p=>{net[p.id]=0;paid[p.id]=0;cost[p.id]=0});
   let total=0;
@@ -100,10 +115,7 @@ function calc(g){
     if(!t||!(e.payer in net))return;net[e.payer]+=a;
     ids.forEach(i=>{const v=a*sh[i]/t;net[i]-=v;if(!e.rmb)cost[i]+=v});
     if(!e.rmb){paid[e.payer]+=a;total+=a}});
-  const L=Object.entries(net).map(([id,v])=>({id,c:Math.round(v*100)}));
-  const cr=L.filter(x=>x.c>0).sort((a,b)=>b.c-a.c),db=L.filter(x=>x.c<0).map(x=>({id:x.id,c:-x.c})).sort((a,b)=>b.c-a.c),tr=[];
-  for(let i=0,j=0;i<db.length&&j<cr.length;){const m=Math.min(db[i].c,cr[j].c);if(m)tr.push({f:db[i].id,t:cr[j].id,c:m});db[i].c-=m;cr[j].c-=m;if(!db[i].c)i++;if(!cr[j].c)j++}
-  return {tr,paid,cost,total};
+  return {tr:settle(net),paid,cost,total};
 }
 const mine=g=>{const me=myPid(g),{tr}=calc(g);let owe=0,due=0;tr.forEach(t=>{if(t.f===me)owe+=t.c;if(t.t===me)due+=t.c});return {owe:owe/100,due:due/100,me}};
 const list=()=>Object.values(GROUPS).sort((a,b)=>(b.at||0)-(a.at||0));
