@@ -236,7 +236,7 @@ function inviteSheet(o){const g=o||G();INV={id:g.id,name:g.name};const u=link(g.
   <p id="imsg" class="mute"></p>
   <p class="mute">Ne l'envoyez qu'aux participants : toute personne qui a ce lien peut voir et modifier l'événement.</p>`)}
 function opSheet(id){const g=G(),e=(EXP[g.id]||[]).find(x=>x.id===id);if(!e)return;const sh=e.shares||{},ids=Object.keys(sh).filter(i=>sh[i]>0),t=ids.reduce((s,i)=>s+sh[i],0);
-  const tot=Math.round(e.amount*100),ex=ids.map(i=>tot*sh[i]/t),cents=ex.map(x=>Math.floor(x+1e-9));let rest=tot-cents.reduce((s,c)=>s+c,0);ex.map((x,k)=>[x-cents[k],k]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,k])=>{if(rest>0){cents[k]++;rest--}});
+  const cents=splitC(e.amount,ids,sh);
   sheet(`<div style="text-align:center"><h1 class="P" style="font-size:24px">${esc(e.label)}</h1><div>${e.rmb?'remboursement':'payé par '+esc(who(g,e.payer))} · ${eur(+e.amount)}</div>${e.byName?`<div class="mute">Saisi par ${esc(e.byName)}</div>`:''}</div>
   ${okRc(e.receipt)?`<h3>Ticket</h3><img src="${e.receipt}" alt="Photo du ticket" style="width:100%;border-radius:12px;margin-top:8px">`:''}<h3>Répartition</h3>${ids.map((i,k)=>`<div class="row"><span class="grow">${esc(who(g,i))}${e.rmb?'':` (${fp(sh[i])} part${sh[i]>1?'s':''})`}</span><b>${eur(cents[k]/100)}</b></div>`).join('')}
   <div style="display:flex;gap:10px;margin-top:18px">${e.rmb||e.fromItem?'':`<button class="go" style="flex:2;width:auto;margin:0" data-edit="${esc(e.id)}">Modifier</button>`}<button style="color:var(--red);flex:1;min-width:0;width:auto;margin:0;background:var(--bg)" data-del="${esc(e.id)}">Supprimer</button></div>`)}
@@ -254,8 +254,9 @@ function form(e,pre){const g=G();if(!g.people.length)return;
   <h3>Répartition <span class="mute">(0 = ne participe pas)</span></h3><div id="fs"></div>
   <p id="fe" style="color:var(--red)"></p><button class="go">${e?'Enregistrer':'Ajouter'}</button></form>`);
   shares();}
-function shares(){const g=G(),a=parseFloat(String($('fa').value).replace(/\s/g,'').replace(',','.'))||0,t=Object.values(F.shares).reduce((s,v)=>s+v,0);
-  $('fs').innerHTML=g.people.map(p=>{const v=F.shares[p.id];return `<div class="row"><span class="grow">${esc(who(g,p.id))}<div class="mute">${t&&a&&v?eur(a*v/t):'—'}</div></span><div class="st"><button type="button" data-fs="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(v)}</b><button type="button" data-fs="${esc(p.id)}|1" aria-label="Plus">+</button></div></div>`}).join('')}
+function splitC(amount,ids,sh){const t=ids.reduce((s,i)=>s+(sh[i]||0),0),tot=Math.round((+amount||0)*100);if(!t)return ids.map(()=>0);const ex=ids.map(i=>tot*(sh[i]||0)/t),c=ex.map(x=>Math.floor(x+1e-9));let r=tot-c.reduce((s,x)=>s+x,0);ex.map((x,k)=>[x-c[k],k]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,k])=>{if(r>0&&sh[ids[k]]>0){c[k]++;r--}});return c}
+function shares(){const g=G(),a=parseFloat(String($('fa').value).replace(/\s/g,'').replace(',','.'))||0,t=Object.values(F.shares).reduce((s,v)=>s+v,0),pids=g.people.map(p=>p.id),cc=splitC(a,pids,F.shares);
+  $('fs').innerHTML=g.people.map((p,k)=>{const v=F.shares[p.id];return `<div class="row"><span class="grow">${esc(who(g,p.id))}<div class="mute">${t&&a&&v?eur(cc[k]/100):'—'}</div></span><div class="st"><button type="button" data-fs="${esc(p.id)}|-1" aria-label="Moins">−</button><b>${fp(v)}</b><button type="button" data-fs="${esc(p.id)}|1" aria-label="Plus">+</button></div></div>`}).join('')}
 
 const myName0=()=>{if(local.name)return local.name;for(const g of list()){const p=myPid(g);if(p)return nm(g,p)}return ''};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
