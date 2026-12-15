@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>test</title></head><body><pre id="o">…</pre>
+<script src="/config.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {getFirestore,doc,setDoc,increment} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+const o=document.getElementById('o'),L=s=>o.textContent+='\n'+s;
+const app=initializeApp(window.FIREBASE_CONFIG,'t'),db=getFirestore(app),a=getAuth(app);
+await signInAnonymously(a);const I=increment(1),R=doc(db,'stats','zz-test');
+const tries=[['visite complete',{v:I,s_insta:I,d_ios:I,m_web:I,h_12:I,n:I,ns_insta:I}],['ami rejoint',{j:I}],['cle interdite (doit echouer)',{hack:I}]];
+for(const [n,d] of tries){try{await setDoc(R,d,{merge:true});L('OK  '+n)}catch(e){L('REFUS  '+n+' '+e.code)}}
+L('FIN');
+</script></body></html>
