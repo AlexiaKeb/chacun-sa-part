@@ -1,0 +1,26 @@
+# Chacun sa part
+
+> Application web gratuite, en français, pour partager les dépenses entre amis ou en famille et organiser « qui apporte quoi » pour un repas ou une soirée. Aucun compte à créer, rien à télécharger : on partage un lien par SMS ou WhatsApp.
+
+## Ce que fait l'application
+
+- **Qui doit quoi ?** Chacun note ce qu'il a payé (repas, week-end, vacances, cadeau commun). L'application calcule qui doit combien à qui, avec le moins de remboursements possible.
+- **Parts et demi-parts** : un enfant ou un ami qui arrive au dessert peut compter pour une demi-part, ou zéro part.
+- **Qui amène quoi ?** Une liste partagée (apéro, plat, dessert, boissons…) où chacun choisit ce qu'il apporte, avec des listes toutes prêtes.
+- **Invitation par lien** : les participants choisissent leur prénom, sans inscription.
+- **Rappels et Wero** : envoi d'un rappel de remboursement, numéro Wero affiché pour rembourser facilement.
+- Fonctionne sur iPhone, Android et ordinateur, et peut s'installer sur l'écran d'accueil.
+
+## Informations pratiques
+
+- Prix : gratuit
+- Langue : français
+- Contact : contact@chacunsapart-app.fr
+
+## Pages utiles
+
+- [Présentation de l'application](https://chacunsapart-app.fr/presentation/)
+- [Ouvrir l'application](https://chacunsapart-app.fr/)
+- [Politique de confidentialité](https://chacunsapart-app.fr/confidentialite/)
+- [Conditions générales d'utilisation](https://chacunsapart-app.fr/cgu/)
+- [Mentions légales](https://chacunsapart-app.fr/mentions-legales/)
