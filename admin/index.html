@@ -49,7 +49,7 @@ h2{text-transform:none!important;letter-spacing:0!important;color:var(--ink)!imp
 <script src="/config.js"></script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
-import {getFirestore,collection,collectionGroup,query,where,getCountFromServer,getAggregateFromServer,sum,getDocs} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import {getFirestore,collection,collectionGroup,query,where,getCountFromServer,getAggregateFromServer,sum,average,getDocs} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 
 const ADMIN='ce.levrat@gmail.com';
@@ -100,8 +100,11 @@ async function load(){
     cnt(Pr),cnt(G),cnt(query(G,where('kind','==','comptes'))),cnt(query(G,where('kind','==','amene'))),cnt(query(G,where('closed','==',true))),cnt(query(G,where('at','>=',t30))),
     cnt(E),sm(E,'amount'),cnt(I)]);
   // Visites par jour (30 derniers jours)
-  let visits=[];try{const snap=await getDocs(collection(db,'stats'));const m={};snap.forEach(d=>m[d.id]=d.data().v||0);
-    for(let i=29;i>=0;i--){const d=new Date(now-i*DAY),k=ymd(d);visits.push({k,v:m[k]||0})}}catch(e){console.error(e)}
+  let visits=[],S30={};try{const snap=await getDocs(collection(db,'stats'));const m={},full={};snap.forEach(d=>{m[d.id]=d.data().v||0;full[d.id]=d.data()});
+    for(let i=29;i>=0;i--){const d=new Date(now-i*DAY),k=ymd(d);visits.push({k,v:m[k]||0});const x=full[k]||{};for(const f in x)S30[f]=(S30[f]||0)+(+x[f]||0)}}catch(e){console.error(e)}
+  const S=k=>S30[k]||0;
+  const avgNp=async()=>{try{return (await getAggregateFromServer(query(G,where('np','>=',1)),{a:average('np'),c:sum('np')})).data()}catch(e){console.error(e);return null}};
+  const [uDays2,uCr2,uInvCr,uInv,npAgg,gNp]=await Promise.all([cnt(query(U,where('days','>=',2))),cnt(query(U,where('cr','>=',2))),cnt(query(U,where('src','==','invite'),where('crd','==',true))),cnt(query(U,where('src','==','invite'))),avgNp(),cnt(query(G,where('np','>=',1)))]);
   const vToday=visits.length?visits[29].v:null,v7=visits.slice(-7).reduce((s,d)=>s+d.v,0);
   // Événements créés par mois (6 derniers mois)
   const months=[];const d0=new Date();for(let i=5;i>=0;i--){const a=new Date(d0.getFullYear(),d0.getMonth()-i,1),b=new Date(d0.getFullYear(),d0.getMonth()-i+1,1);months.push({a,b})}
@@ -114,8 +117,14 @@ async function load(){
   uAll=sub(uAll,admN);gAll=sub(gAll,mine.length);gC=sub(gC,mk(g=>g.kind!=='amene'));gA=sub(gA,mk(g=>g.kind==='amene'));gClosed=sub(gClosed,mk(g=>g.closed===true));g30=sub(g30,mk(g=>g.at>=t30));
   eAll=sub(eAll,ex.reduce((s,x)=>s+x.n,0));eSum=sub(eSum,ex.reduce((s,x)=>s+x.s,0));iAll=sub(iAll,ex.reduce((s,x)=>s+x.i,0));
   months.forEach((m,i)=>{mc[i]=sub(mc[i],mk(g=>g.at>=m.a.getTime()&&g.at<m.b.getTime()))});
+  let npAvg=null;if(npAgg&&gNp!==null){const mn=mine.filter(g=>g.np>=1),c=gNp-mn.length,s=(npAgg.c||0)-mn.reduce((a,g)=>a+g.np,0);npAvg=c>0?s/c:null}
   const perMonth=months.map((m,i)=>({k:m.a.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),v:mc[i]||0}));
   if([uAll,gAll].every(v=>v===null)){$('main').innerHTML='<div class="card"><b>Lecture refusée.</b><p class="mute">Les nouvelles règles de sécurité ne sont pas encore publiées dans Firebase (Firestore Database, onglet Règles).</p></div>';return}
+  const pc=(a,b)=>b?Math.round(a/b*100)+' %':'—',devT=S('d_ios')+S('d_and')+S('d_desk');
+  const retPct=(S('n')+S('r'))>=5?Math.round(S('r')/(S('n')+S('r'))*100):null;
+  const hours=[...Array(24)].map((_,h)=>({k:String(h),v:S('h_'+String(h).padStart(2,'0'))}));
+  const SRCL=[['insta','Instagram'],['fb','Facebook'],['wa','WhatsApp'],['google','Google et moteurs de recherche'],['invite',"Lien d'invitation d'un ami"],['site','Page de présentation'],['other','Autre site'],['app',"Icône sur l'écran d'accueil"],['direct','Accès direct ou inconnu']],srcMax=Math.max(1,...SRCL.map(([k])=>S('s_'+k)));
+  const srcRows=SRCL.filter(([k])=>S('s_'+k)||S('ns_'+k)).map(([k,l])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><span>${esc(l)}</span><span class="mute"><b style="color:var(--ink)">${nf(S('s_'+k))}</b> visite${S('s_'+k)>1?'s':''} · ${nf(S('ns_'+k))} nouveau${S('ns_'+k)>1?'x':''}</span></div><div style="height:10px;background:var(--soft);border-radius:6px;margin-top:4px"><div style="height:100%;width:${S('s_'+k)/srcMax*100}%;background:linear-gradient(90deg,var(--v),var(--p));border-radius:6px"></div></div></div>`).join('')||'<p class="mute" style="margin:0">Pas encore de données : elles arriveront avec les prochaines visites.</p>';
   const K=(l,n,s='')=>`<div class="k"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`;
   const pl=(n,one,many)=>n===null?'':(n>1?many:one);
   const trend=(()=>{const a=visits.slice(-7).reduce((s,d)=>s+d.v,0),b=visits.slice(-14,-7).reduce((s,d)=>s+d.v,0);if(!b)return '';const p=Math.round((a-b)/b*100);return p>0?`en hausse de ${p} % par rapport à la semaine d'avant`:p<0?`en baisse de ${-p} % par rapport à la semaine d'avant`:'stable par rapport à la semaine d\'avant'})();
@@ -124,6 +133,43 @@ async function load(){
     <p><b>${show(u7)}</b> appareil${pl(u7,'','s')} ${pl(u7,'a','ont')} ouvert l'appli ces 7 derniers jours${trend?', '+trend:''}.</p>
     <p><b>${show(gAll)}</b> événement${pl(gAll,'','s')} ${pl(gAll,'a été créé','ont été créés')} au total, dont <b>${show(g30)}</b> ce dernier mois.</p>
     <p><b>${eSum===null?'—':eur(eSum)}</b> ${eSum>1?'ont été partagés':'a été partagé'} grâce à l'appli.</p></div>
+
+  <h2>Est-ce que l'appli plaît ?</h2>
+  <p class="help">Les meilleurs signes qu'une appli plaît : les gens <b>reviennent</b> et la <b>font connaître</b>. Ces chiffres sont suivis depuis le 15 décembre 2026.</p>
+  <div class="kpis">
+    ${K('Visites de retour',retPct===null?'—':retPct+' %',retPct===null?'pas encore assez de données':"des visites (30 j) viennent d'appareils déjà venus un autre jour")}
+    ${K('Appareils fidèles',show(uDays2),'sont venus au moins 2 jours différents')}
+    ${K('Amis qui ont rejoint',nf(S('j')),"ont choisi leur prénom dans l'événement de quelqu'un d'autre (30 j)")}
+    ${K('Arrivés par un ami',show(uInv),"ont découvert l'appli grâce à un lien d'invitation")}
+    ${K('Invités devenus créateurs',show(uInvCr),uInv?`soit ${Math.round((uInvCr||0)/uInv*100)} % des invités`:'ont ensuite créé leur propre événement')}
+    ${K('Créateurs qui recommencent',show(uCr2),'ont créé au moins 2 événements')}
+  </div>
+  <div class="card" style="margin-top:12px"><b>Comment lire ces chiffres</b><ul class="help" style="margin:6px 0 0;padding-left:18px">
+    <li>Plus de 20 % de visites de retour, c'est un très bon signe pour une appli de ce type.</li>
+    <li>Des invités qui deviennent créateurs : l'appli plaît assez pour qu'on la réutilise de soi-même. C'est le bouche-à-oreille.</li>
+    <li>Des créateurs qui recommencent : c'est le signe le plus fort, ils en ont fait une habitude.</li></ul></div>
+
+  <h2>D'où viennent les visiteurs ?</h2>
+  <p class="help">Sur les 30 derniers jours. « Nouveaux » = appareils qui découvrent l'appli. Un lien ouvert depuis un SMS apparaît souvent en « Accès direct ».</p>
+  <div class="card">${srcRows}</div>
+
+  <h2>Sur quoi l'utilise-t-on ?</h2>
+  <p class="help">Visites des 30 derniers jours.</p>
+  <div class="kpis">
+    ${K('iPhone / iPad',pc(S('d_ios'),devT),'')}
+    ${K('Android',pc(S('d_and'),devT),'')}
+    ${K('Ordinateur',pc(S('d_desk'),devT),'')}
+    ${K("Depuis l'icône",pc(S('m_app'),S('m_app')+S('m_web')),"des visites se font depuis l'appli installée sur l'écran d'accueil")}
+  </div>
+  <div class="card chart" style="margin-top:12px"><div class="mute" style="margin-bottom:6px">À quelle heure ouvre-t-on l'appli ? (30 j)</div>${bars(hours,{color:'#12b886',h:170,label:k=>k+'h'})}</div>
+
+  <h2>Les événements en détail</h2>
+  <div class="kpis">
+    ${K('Participants par événement',npAvg===null?'—':npAvg.toLocaleString('fr-FR',{maximumFractionDigits:1}),'en moyenne')}
+    ${K('Dépenses par événement',gC?(eAll/gC).toLocaleString('fr-FR',{maximumFractionDigits:1}):'—','« Qui doit quoi ? », remboursements compris')}
+    ${K('Articles par repas',gA?(iAll/gA).toLocaleString('fr-FR',{maximumFractionDigits:1}):'—','« Qui amène quoi ? »')}
+    ${K('Événements terminés',gAll?Math.round(gClosed/gAll*100)+' %':'—',"comptes envoyés à tous : l'événement est allé au bout")}
+  </div>
 
   <h2>Qui utilise l'appli ?</h2>
   <p class="help">On compte des <b>appareils</b> (téléphone ou navigateur), pas des personnes : vous sur l'icône et dans Safari comptez pour 2. Vos propres appareils et vos événements ne sont pas comptés.</p>

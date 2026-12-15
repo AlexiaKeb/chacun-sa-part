@@ -1,6 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,increment} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,linkWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+const ARR={h:location.hash,q:location.search,r:(document.referrer||'').toLowerCase(),ua:navigator.userAgent};
 
 const $=i=>document.getElementById(i);
 const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
@@ -28,7 +29,7 @@ let fs=null,ME=null,GROUPS={},MISSING={},EXP={},ITEMS={},SUBS={},gid=null,tab='o
 
 const toast=t=>{const d=$('toast');d.textContent=t;d.hidden=false;d.scrollIntoView({block:'start'});clearTimeout(d._t);d._t=setTimeout(()=>d.hidden=true,6000)};
 const W=p=>p.catch(e=>{console.error(e);toast('Enregistrement impossible. Vérifiez votre connexion internet et réessayez.')});
-const G=()=>GROUPS[gid];
+const G=()=>GROUPS[gid];const NPW={};
 const myPid=g=>{const l=local.groups[g.id];if(l&&g.people.some(p=>p.id===l))return l;return Object.keys(g.claims||{}).find(k=>g.claims[k]===ME&&g.people.some(p=>p.id===k))};
 const nm=(g,id)=>(g.people.find(p=>p.id===id)||{name:'?'}).name;
 const col=(g,id)=>PAL[Math.max(0,g.people.findIndex(p=>p.id===id))%PAL.length];
@@ -136,10 +137,24 @@ function instSheet(){const st=(n,t)=>`<div style="display:flex;gap:12px;align-it
   sheet(`<h1 class="P" style="font-size:24px;text-align:center">L'appli sur votre écran d'accueil</h1><p class="mute" style="text-align:center">Une icône comme une vraie appli, toujours à portée de main. Gratuit et sans téléchargement.</p>${IOS?ios+and:and+ios}<p class="mute" style="margin-top:14px">Ensuite, ouvrez toujours l\'appli depuis cette icône. Sur iPhone, si un événement n\'y apparaît pas, copiez son lien d\'invitation et collez-le dans « Rejoindre un événement avec un lien ».</p>`)}
 // Statistiques anonymes pour l'administratrice : dernière visite par compte, visites par jour (1 par appareil et par jour)
 function isAdmDev(){try{if(/[?&]nostat\b/.test(location.search))localStorage.setItem('csp-adm','1');if(localStorage.getItem('csp-adm')==='1')return true}catch(e){}const u=AUTH&&AUTH.currentUser;return !!(u&&u.email&&u.email.toLowerCase()==='ce.levrat@gmail.com')}
+function srcOf(){const u=(new URLSearchParams(ARR.q).get('utm_source')||'').toLowerCase(),r=ARR.r,ua=ARR.ua;
+  if(/[#&]g=/.test(ARR.h))return 'invite';
+  if(u){if(/insta|^ig/.test(u))return 'insta';if(/face|^fb/.test(u))return 'fb';if(/whats|^wa/.test(u))return 'wa';if(/google/.test(u))return 'google';return 'other'}
+  if(/Instagram/i.test(ua)||r.includes('instagram'))return 'insta';
+  if(/FBAN|FBAV|FB_IAB/i.test(ua)||/facebook\.|\/\/(l\.|m\.)?fb\.|fb\.me/.test(r))return 'fb';
+  if(/WhatsApp/i.test(ua)||r.includes('whatsapp'))return 'wa';
+  if(/google\.|bing\.|qwant\.|duckduckgo\.|ecosia\.|yahoo\./.test(r))return 'google';
+  if(r.includes('/presentation'))return 'site';
+  if(r&&!r.includes(location.host))return 'other';
+  return STANDALONE()?'app':'direct'}
 function ping(){try{if(isAdmDev()){setDoc(doc(fs,'users',ME),{adm:true,seen:0,first:0},{merge:true}).catch(()=>{});return}const t=today(),o={seen:Date.now()};let f=null,dd=null;try{f=localStorage.getItem('csp-f');dd=localStorage.getItem('csp-day')}catch(e){}
-  if(!f){o.first=Date.now();try{localStorage.setItem('csp-f','1')}catch(e){}}
+  const src=srcOf(),isNew=!f;
+  if(isNew){o.first=Date.now();o.src=src;try{localStorage.setItem('csp-f','1')}catch(e){}}
+  if(dd!==t)o.days=increment(1);
   setDoc(doc(fs,'users',ME),o,{merge:true}).catch(()=>{});
-  if(dd!==t){setDoc(doc(fs,'stats',t),{v:increment(1)},{merge:true}).then(()=>{try{localStorage.setItem('csp-day',t)}catch(e){}}).catch(()=>{})}}catch(e){console.error(e)}}
+  if(dd!==t){const I=increment(1),dev=/android/i.test(ARR.ua)?'and':IOS?'ios':'desk',s={v:I,['s_'+src]:I,['d_'+dev]:I,['m_'+(STANDALONE()?'app':'web')]:I,['h_'+String(new Date().getHours()).padStart(2,'0')]:I};
+    if(isNew){s.n=I;s['ns_'+src]=I}else s.r=I;
+    setDoc(doc(fs,'stats',t),s,{merge:true}).then(()=>{try{localStorage.setItem('csp-day',t)}catch(e){}}).catch(()=>{})}}catch(e){console.error(e)}}
 function render(){if(!$('ov').hidden)return;gid&&G()?group():home()}
 function home(){
   $('home').hidden=false;whoBtn();$('group').hidden=true;$('fab').hidden=!fs;$('fab').setAttribute('aria-label','Nouveau groupe');
@@ -178,7 +193,7 @@ const KINDS=[['comptes','Qui doit quoi ?','On partage les dépenses'],['amene','
 const tabsFor=g=>KIND(g)==='amene'?TABS.filter(([k])=>k==='amn').concat(TABS.filter(([k])=>k==='ppl'||(g.share&&(k==='qdq'||k==='st')))):TABS.filter(([k])=>k!=='amn');
 const itemsLine=g=>{const it=ITEMS[g.id]||[],n=it.length,t=it.filter(i=>!i.who||!g.people.some(p=>p.id===i.who)).length;return n?`${n} chose${n>1?'s':''} prévue${n>1?'s':''}${t?` · <span class="pill">${t} sans personne</span>`:''}`:'<span class="mute">Rien de prévu pour l\'instant</span>'};
 function group(){
-  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(me&&ME&&(g.claims||{})[me]!==ME&&local.groups[g.id]===me){const cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[me]=ME;g.claims=cl;W(updateDoc(gRef(g.id),{claims:g.claims}))}if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
+  const g=G(),{tr,paid,cost,total}=calc(g),me=myPid(g);if(me&&ME&&(g.claims||{})[me]!==ME&&local.groups[g.id]===me){const cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[me]=ME;g.claims=cl;W(updateDoc(gRef(g.id),{claims:g.claims}))}if(me&&g.np!==g.people.length&&!NPW[g.id]){NPW[g.id]=1;updateDoc(gRef(g.id),{np:g.people.length}).then(()=>{NPW[g.id]=0}).catch(()=>{})}if(!tabsFor(g).some(([k])=>k===tab))tab=tabsFor(g)[0][0];
   $('home').hidden=true;$('group').hidden=false;$('fab').hidden=!me||KIND(G())==='amene'||tab!=='ops';$('fab').setAttribute('aria-label','Ajouter une dépense');
   $('gban').style.cssText=ban(g.color,g.photo,1);$('gname').textContent=g.name;{const w=whenText(g);$('gwhen').innerHTML=okD(g.when)||okT(g.time)||g.place?esc(whenText({when:g.when,time:g.time}))+(g.place&&typeof g.place==='string'?`${okD(g.when)||okT(g.time)?' · ':''}${esc(g.place)}`:''):''}$('gtot').style.fontSize=KIND(g)==='amene'?'24px':'';$('gtot').style.lineHeight=KIND(g)==='amene'?'1.3':'';$('gtot').innerHTML=KIND(g)==='amene'?(g.share?eur(total)+' · ':'')+itemsLine(g).replace(/<[^>]+>/g,''):eur(total);
   $('tabs').innerHTML=tabsFor(g).map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
@@ -282,7 +297,7 @@ function groupForm(g){const c=g?g.color:GCOL[list().length%GCOL.length];PH=g?g.p
   <button class="go" style="margin-top:18px" id="gsub">${g?'Enregistrer':'Créer le groupe'}</button>
   ${g?`<button type="button" id="gleave" style="width:100%;margin-top:8px;background:var(--bg)">Retirer ce groupe de mon téléphone</button>${g.by===ME?'<button type="button" id="gdel" style="color:var(--red);width:100%;margin-top:8px">Supprimer ce groupe pour tout le monde</button>':'<p class="mute" style="text-align:center">Seule la personne qui a créé l\'événement peut le supprimer pour tout le monde.</p>'}`:''}</form>`)}
 
-function claim(pid){local.name=nm(G(),pid);local.groups[gid]=pid;if(fs&&ME&&!(PROFILES[ME]&&PROFILES[ME].name))W(S_merge(['profiles',ME],{name:nm(G(),pid),at:Date.now()}));saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
+function claim(pid){try{const g0=G(),k='csp-j-'+gid;if(fs&&ME&&g0&&g0.by!==ME&&!isAdmDev()&&!localStorage.getItem(k)){localStorage.setItem(k,'1');setDoc(doc(fs,'stats',today()),{j:increment(1)},{merge:true}).catch(()=>{});setDoc(doc(fs,'users',ME),{jn:increment(1)},{merge:true}).catch(()=>{})}}catch(e){}local.name=nm(G(),pid);local.groups[gid]=pid;if(fs&&ME&&!(PROFILES[ME]&&PROFILES[ME].name))W(S_merge(['profiles',ME],{name:nm(G(),pid),at:Date.now()}));saveLocal();const g=G(),cl={...(g.claims||{})};for(const k in cl)if(cl[k]===ME)delete cl[k];cl[pid]=ME;W(updateDoc(gRef(gid),{claims:cl}));render()}
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,g=G();
   if(d.open){gid=d.open;tab='ops';group();scrollTo(0,0)}
@@ -376,7 +391,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     if(g){W(updateDoc(gRef(g.id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true'}));close();return}
     local.name=$('gm').value.trim();saveLocal();const me=P($('gm').value.trim(),1),ps=[me,...$('go').value.split(',').map(x=>x.trim()).filter(Boolean).map(x=>P(x,1))],id=rid(20);
     local.groups[id]=me.id;saveLocal();
-    W(setDoc(gRef(id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true',people:ps,claims:{[me.id]:ME},by:ME,at:Date.now()}));gid=id;tab='ops';watch(id);inviteSheet({id,name:n});return;close()}
+    W(setDoc(gRef(id),{name:n,color:c,photo:ph,when:okD($('gd').value)?$('gd').value:null,time:okT($('gt').value)?$('gt').value:null,place:$('gl').value.trim().slice(0,120)||null,kind:k,share:k==='amene'&&$('gsh').getAttribute('aria-pressed')==='true',people:ps,claims:{[me.id]:ME},by:ME,np:ps.length,at:Date.now()}));if(!isAdmDev())setDoc(doc(fs,'users',ME),{cr:increment(1),crd:true},{merge:true}).catch(()=>{});gid=id;tab='ops';watch(id);inviteSheet({id,name:n});return;close()}
   if(f.id==='np'){const n=$('npn').value.trim();if(!n)return;const p=P(n,1);W(updateDoc(gRef(gid),{people:[...g.people,p]}).then(()=>{if(!myPid(G()))claim(p.id)}))}
 });
 
