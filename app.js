@@ -2,6 +2,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,increment} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,linkWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 const ARR={h:location.hash,q:location.search,r:(document.referrer||'').toLowerCase(),ua:navigator.userAgent};
+if(/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
 
 const $=i=>document.getElementById(i);
 const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
@@ -424,3 +425,13 @@ if(!cfg||!cfg.apiKey||cfg.apiKey.includes('A_REMPLIR')){
     ME=u.uid;ping();watchProf(ME);watchUser(ME);Object.keys(local.groups).forEach(watch);render();if(!linkDone){linkDone=true;finishEmailLink()}});
 }
 home();
+
+// Mise à jour automatique (utile surtout pour l'appli installée sur l'écran d'accueil)
+const MYV=(()=>{try{return new URL(import.meta.url).searchParams.get('v')||''}catch(e){return ''}})();
+async function checkUpd(){try{if(!MYV)return;const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
+  if(!v||v===MYV)return;let tried=null;try{tried=sessionStorage.getItem('csp-upd')}catch(e){}if(tried===v)return;
+  const ov=document.getElementById('ov'),busy=ov&&!ov.hidden,ae=document.activeElement;if(busy||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;
+  try{sessionStorage.setItem('csp-upd',v)}catch(e){}location.replace(location.pathname+'?u='+v+location.hash)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
+addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});
+setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visible')checkUpd()},5*60*1000);
