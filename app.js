@@ -105,8 +105,15 @@ function settle(net){
   const L=Object.entries(net).map(([id,v])=>({id,v,c:Math.round(v*100)}));
   let r=L.reduce((s,x)=>s+x.c,0);if(r&&L.length){const R=L.map(x=>({x,f:x.v*100-x.c})).sort((a,b)=>r>0?a.f-b.f:b.f-a.f);for(let k=0;r&&k<R.length*3;k++){const e=R[k%R.length].x,d=r>0?1:-1;e.c-=d;r-=d}}
   const B=L.filter(x=>x.c).map(({id,c})=>({id,c})),n=B.length,tr=[];
-  const pay=G=>{const cr=G.filter(x=>x.c>0).map(x=>({...x})).sort((a,b)=>b.c-a.c),db=G.filter(x=>x.c<0).map(x=>({id:x.id,c:-x.c})).sort((a,b)=>b.c-a.c);
-    for(let i=0,j=0;i<db.length&&j<cr.length;){const m=Math.min(db[i].c,cr[j].c);if(m)tr.push({f:db[i].id,t:cr[j].id,c:m});db[i].c-=m;cr[j].c-=m;if(!db[i].c)i++;if(!cr[j].c)j++}};
+  const chain=(db,cr)=>{const D=db.map(x=>({...x})),C=cr.map(x=>({...x})),o=[];for(let i=0,j=0;i<D.length&&j<C.length;){const m=Math.min(D[i].c,C[j].c);if(m)o.push({f:D[i].id,t:C[j].id,c:m});D[i].c-=m;C[j].c-=m;if(!D[i].c)i++;if(!C[j].c)j++}return o};
+  const score=o=>{let s=0,mn=1e12;for(const x of o){if(x.c<200)s+=1e6;else if(x.c<500)s+=1e3;if(x.c<mn)mn=x.c}return o.length*1e9+s-Math.min(mn,1e5)/1e5};
+  const perms=a=>a.length<=1?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
+  const pay=G=>{const cr=G.filter(x=>x.c>0).map(x=>({...x})).sort((a,b)=>b.c-a.c||(a.id<b.id?-1:1)),db=G.filter(x=>x.c<0).map(x=>({id:x.id,c:-x.c})).sort((a,b)=>b.c-a.c||(a.id<b.id?-1:1));
+    let best=chain(db,cr),bs=score(best);const f=n=>{let r=1;for(let k=2;k<=n;k++)r*=k;return r};
+    const tryo=(d,c)=>{const o=chain(d,c),s=score(o);if(s<bs-1e-9){best=o;bs=s}};
+    if(f(db.length)*f(cr.length)<=5040){const PD=perms(db),PC=perms(cr);for(const d of PD)for(const c of PC)tryo(d,c)}
+    else{let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,sh=a=>{const b=a.slice();for(let k=b.length-1;k>0;k--){const r=Math.floor(rnd()*(k+1));[b[k],b[r]]=[b[r],b[k]]}return b};for(let k=0;k<3000;k++)tryo(sh(db),sh(cr))}
+    tr.push(...best)};
   if(!n)return tr;if(n>16){pay(B);return tr}
   const N=1<<n,sum=new Int32Array(N),dp=new Int8Array(N);
   for(let m=1;m<N;m++){const i=31-Math.clz32(m&-m);sum[m]=sum[m&(m-1)]+B[i].c;let best=0;for(let k=0;k<n;k++)if(m>>k&1){const v=dp[m^(1<<k)];if(v>best)best=v}dp[m]=best+(sum[m]===0?1:0)}
