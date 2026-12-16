@@ -479,7 +479,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 #aepop .ae-ph img{width:100%;height:100%;object-fit:cover;transform-origin:57% 32%;transform:translate(-7%,18%) scale(2.5);filter:brightness(1.3) contrast(1.08)}
 #aepop .ae-sp{position:absolute;left:38%;top:28%;width:30px;height:30px;animation:aeTw 1.8s ease-in-out infinite}
 #aepop .ae-eyes{animation:aeBl 4.5s infinite}#aepop .ae-wave{animation:aeWv 2.2s ease-in-out infinite}#aepop .ae-ant{animation:aeAn 2.4s ease-in-out infinite}#aepop .ae-pulse{animation:aePu 1.6s ease-in-out infinite}
-#aepop .bd{padding:16px 18px 16px}
+#aepop .bd{padding:18px 18px 12px}
 #aepop .bd p{margin:0 0 14px;font-size:15px;line-height:1.45;font-weight:500}
 #aepop .bd p b{font-weight:800}
 #aepop a.cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;background:${Y};color:${K};border:3px solid ${K};box-shadow:4px 4px 0 ${K};font-weight:800;font-size:18px;text-decoration:none;animation:aeCta 1.8s ease-in-out infinite}
@@ -503,11 +503,10 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 <div class="hero"><span class="zone">${pin}Région Lyonnaise &amp; Beaujolais</span>
 <div class="ttl" id="aeT" role="heading" aria-level="2">Quelle est la <span>valeur réelle</span> de votre bien&nbsp;?</div>
 <div class="duo"><span class="bb b1">Estimation en 2&nbsp;minutes</span><span class="bb b2">Rendez-vous offert, sans engagement</span><div>${robot}</div>${human}${spark}</div></div>
-<div class="bd"><p>Céline, la créatrice de <b>Chacun sa part</b>, est aussi votre <b>conseillère immobilière</b> de proximité. Estimation basée sur les ventes réelles de votre quartier.</p>
+<div class="bd">
 <a class="cta" href="${URL_AE}" target="_blank" rel="noopener">Estimer mon bien <span aria-hidden="true">→</span></a>
 <a class="tel" href="tel:+33603580316">Appeler Céline · 06 03 58 03 16</a>
-<button type="button" class="no">Non merci</button>
-<p class="lg">Céline LEVRAT - Agent commercial (EI) • RCP H278359750 / SIRET 80058054000063 • Immatriculé au RSAC Lyon sous le N°RSAC 800580540</p></div></div>`;
+<button type="button" class="no">Non merci</button></div></div>`;
     const prev=document.activeElement;
     const close=()=>{w.remove();st.remove();document.removeEventListener('keydown',esc);try{prev&&prev.focus&&prev.focus()}catch(e){}};
     const esc=e=>{if(e.key==='Escape')close()};
