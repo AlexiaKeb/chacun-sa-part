@@ -435,3 +435,51 @@ async function checkUpd(){try{if(!MYV)return;const r=await fetch('/version.json?
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});
 setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visible')checkUpd()},5*60*1000);
+/* Pop-up Agent Estimation : 1 fois par jour, jamais pendant une saisie, pas à la 1re ouverture d'un lien d'invitation */
+(function(){
+  const URL_AE='https://agent-estimation.fr/?utm_source=chacunsapart&utm_medium=popup&utm_campaign=app';
+  const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+  const force=/[?&]pub\b/.test(ARR.q);
+  function can(){
+    if(force)return true;
+    try{if(localStorage.getItem('csp-ad')===day())return false}catch(e){}
+    if(/[#&]g=/.test(ARR.h))return false;
+    const ov=document.getElementById('ov');if(ov&&!ov.hidden)return false;
+    const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return false;
+    return true}
+  function show(){
+    if(!can()||document.getElementById('aepop'))return;
+    try{localStorage.setItem('csp-ad',day())}catch(e){}
+    const st=document.createElement('style');st.textContent=`
+#aepop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(18,14,40,.55);backdrop-filter:blur(4px);animation:aeIn .25s ease}
+#aepop .bx{position:relative;width:100%;max-width:380px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1b1838;font:15px/1.5 Roboto,system-ui,sans-serif}
+#aepop .hd{background:linear-gradient(135deg,#2B4BFF,#1a2fb8);color:#fff;padding:26px 22px 22px;text-align:center}
+#aepop .hd .ic{font-size:44px;line-height:1;margin-bottom:8px}
+#aepop .hd b{display:block;font:700 22px/1.2 Poppins,system-ui,sans-serif}
+#aepop .hd span{display:block;opacity:.9;margin-top:6px;font-size:14px}
+#aepop .bd{padding:18px 22px 20px}
+#aepop ul{margin:0 0 16px;padding:0;list-style:none}#aepop li{padding:4px 0 4px 26px;position:relative}#aepop li::before{content:'✓';position:absolute;left:0;color:#2B4BFF;font-weight:700}
+#aepop a.cta{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#2B4BFF;color:#fff;font:600 17px Poppins,system-ui,sans-serif;text-decoration:none}
+#aepop a.tel{display:block;text-align:center;margin-top:10px;color:#2B4BFF;font-weight:500;text-decoration:none}
+#aepop .no{display:block;margin:12px auto 0;background:none;border:0;color:#7d7a99;font-size:14px;text-decoration:underline;cursor:pointer}
+#aepop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+#aepop .lg{margin:14px 0 0;font-size:10.5px;line-height:1.4;color:#9a97b3;text-align:center}
+@keyframes aeIn{from{opacity:0}to{opacity:1}}`;
+    document.head.appendChild(st);
+    const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','aeT');
+    w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer">×</button>
+<div class="hd"><div class="ic" aria-hidden="true">🏡</div><b id="aeT">Combien vaut votre bien ?</b><span>Céline, la créatrice de Chacun sa part, est aussi conseillère immobilière à Lyon et dans le Beaujolais.</span></div>
+<div class="bd"><ul><li>Estimation en ligne en 2 minutes</li><li>Basée sur les vrais prix de vente</li><li>Visite et avis de valeur offerts, sans engagement</li></ul>
+<a class="cta" href="${URL_AE}" target="_blank" rel="noopener">Estimer mon bien</a>
+<a class="tel" href="tel:+33603580316">📞 Appeler Céline au 06 03 58 03 16</a>
+<button type="button" class="no">Non merci</button>
+<p class="lg">Céline LEVRAT - Agent commercial (EI) • RCP H278359750 / SIRET 80058054000063 • Immatriculé au RSAC Lyon sous le N°RSAC 800580540</p></div></div>`;
+    const prev=document.activeElement;
+    const close=()=>{w.remove();st.remove();document.removeEventListener('keydown',esc);try{prev&&prev.focus&&prev.focus()}catch(e){}};
+    const esc=e=>{if(e.key==='Escape')close()};
+    w.addEventListener('click',e=>{if(e.target===w||e.target.closest('.x,.no,a'))setTimeout(close,0)});
+    document.addEventListener('keydown',esc);
+    document.body.appendChild(w);w.querySelector('.x').focus();
+  }
+  setTimeout(()=>{if(can())show();else if(!force){let n=0;const t=setInterval(()=>{if(++n>20||document.getElementById('aepop')){clearInterval(t);return}try{if(localStorage.getItem('csp-ad')===day()){clearInterval(t);return}}catch(e){}if(/[#&]g=/.test(ARR.h)){clearInterval(t);return}if(can()){clearInterval(t);show()}},3000)}},3000);
+})();
