@@ -456,9 +456,9 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     if(!can()||document.getElementById('aepop'))return;
     try{localStorage.setItem('csp-ad',day())}catch(e){}
     const st=document.createElement('style');st.textContent=`
-#aepop{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;padding:0 12px calc(96px + env(safe-area-inset-bottom));pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${K}}
+#aepop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,15,31,.35);animation:aeFd .25s ease;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${K}}
 #aepop *{box-sizing:border-box}
-#aepop .bx{pointer-events:auto;position:relative;width:100%;max-width:400px;background:${B};border:3px solid ${K};border-radius:20px;box-shadow:5px 5px 0 ${K};padding:12px 14px 14px;animation:aeUp .45s cubic-bezier(.2,1.3,.4,1) both}
+#aepop .bx{position:relative;width:100%;max-width:380px;background:${B};border:3px solid ${K};border-radius:20px;box-shadow:5px 5px 0 ${K};padding:12px 14px 14px;animation:aeUp .45s cubic-bezier(.2,1.3,.4,1) both}
 #aepop .tag{display:inline-block;background:${C};border:2px solid ${K};border-radius:999px;padding:1px 9px;font-weight:800;font-size:11px;letter-spacing:.02em}
 #aepop .x{position:absolute;top:8px;right:8px;width:32px;height:32px;min-width:0;min-height:0;max-height:32px;box-shadow:none;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid ${K};background:#fff;color:${K};font:800 18px/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;padding:0}
 #aepop .rw{display:flex;align-items:center;gap:10px;margin-top:8px}
@@ -473,16 +473,16 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 #aepop a.cta{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:13px;background:${Y};color:${K};border:2px solid ${K};box-shadow:3px 3px 0 ${K};font-weight:800;font-size:15.5px;text-decoration:none}
 #aepop a.tel{flex:none;display:flex;align-items:center;justify-content:center;width:48px;min-height:44px;border-radius:13px;background:#fff;border:2px solid ${K};box-shadow:3px 3px 0 ${K};text-decoration:none}
 #aepop .ae-eyes{animation:aeBl 4.5s infinite}#aepop .ae-wave{animation:aeWv 2.2s ease-in-out infinite}#aepop .ae-ant{animation:aeAn 2.4s ease-in-out infinite}#aepop .ae-pulse{animation:aePu 1.6s ease-in-out infinite}
-@keyframes aeUp{0%{opacity:0;transform:translateY(40px)}100%{opacity:1;transform:none}}
+@keyframes aeUp{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+@keyframes aeFd{from{opacity:0}to{opacity:1}}
 @keyframes aeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes aeBl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes aeWv{0%,100%{transform:rotate(0)}25%{transform:rotate(-28deg)}75%{transform:rotate(14deg)}}
 @keyframes aeAn{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @keyframes aePu{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
-@media (min-width:1100px){#aepop{left:20px;right:auto;bottom:20px;padding:0;justify-content:flex-start}#aepop .bx{width:320px}}
 @media (prefers-reduced-motion:reduce){#aepop *{animation:none!important}}`;
     document.head.appendChild(st);
-    const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-labelledby','aeT');
+    const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','aeT');
     w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer">×</button>
 <span class="tag">Annonce · Agent Estimation</span>
 <div class="rw"><div class="vis">${robot}<span class="fc"><picture><source srcset="/ae/celine.webp" type="image/webp"><img src="/ae/celine.jpg" alt="Céline LEVRAT" width="480" height="480"></picture></span></div>
@@ -491,7 +491,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     const prev=document.activeElement;
     const close=()=>{w.remove();st.remove();document.removeEventListener('keydown',esc);try{prev&&prev.focus&&prev.focus()}catch(e){}};
     const esc=e=>{if(e.key==='Escape')close()};
-    w.addEventListener('click',e=>{if(e.target.closest('.x,a'))setTimeout(close,0)});
+    w.addEventListener('click',e=>{if(e.target===w||e.target.closest('.x,a'))setTimeout(close,0)});
     document.addEventListener('keydown',esc);
     document.body.appendChild(w);
   }
