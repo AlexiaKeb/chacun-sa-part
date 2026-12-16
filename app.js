@@ -483,7 +483,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 @media (prefers-reduced-motion:reduce){#aepop *{animation:none!important}}`;
     document.head.appendChild(st);
     const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','aeT');
-    w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer">×</button>
+    w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="display:block"><path d="M5 5L19 19M19 5L5 19" stroke="#0B0F1F" stroke-width="3.2" stroke-linecap="round"/></svg></button>
 <span class="tag">Annonce · Agent Estimation</span>
 <div class="rw"><div class="vis">${robot}<span class="fc"><picture><source srcset="/ae/celine.webp" type="image/webp"><img src="/ae/celine.jpg" alt="Céline LEVRAT" width="480" height="480"></picture></span></div>
 <div><div class="ttl" id="aeT" role="heading" aria-level="2">Quelle est la <span>valeur réelle</span> de votre bien&nbsp;?</div><div class="sub">Estimation en 2 min · Rendez-vous offert</div></div></div>
