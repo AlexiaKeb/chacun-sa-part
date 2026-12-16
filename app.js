@@ -465,8 +465,8 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 #aepop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:3px solid ${K};background:#fff;color:${K};font:800 22px/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;box-shadow:2px 2px 0 ${K};z-index:3}
 #aepop .hero{background:${B};color:#fff;padding:16px 18px 0;border-bottom:3px solid ${K};overflow:hidden}
 #aepop .zone{display:inline-flex;align-items:center;gap:6px;background:${C};color:${K};border:3px solid ${K};border-radius:999px;padding:5px 12px;font-weight:800;font-size:12.5px;box-shadow:3px 3px 0 ${K}}
-#aepop h2{font-weight:800;font-size:31px;line-height:1.05;letter-spacing:-.03em;margin:14px 0 0;color:#fff}
-#aepop h2 span{display:inline-block;transform:rotate(-1.5deg);background:${Y};color:${K};border-radius:10px;padding:0 8px;margin:2px 0}
+#aepop .ttl{font-weight:800;font-size:31px;line-height:1.05;letter-spacing:-.03em;margin:14px 0 0;color:#fff}
+#aepop .ttl span{display:inline-block;transform:rotate(-1.5deg);background:${Y};color:${K};border-radius:10px;padding:0 8px;margin:2px 0}
 #aepop .duo{position:relative;display:grid;grid-template-columns:.8fr 1.2fr;align-items:end;gap:6px;margin-top:58px}
 #aepop .bb{position:absolute;z-index:2;border:3px solid ${K};border-radius:14px;padding:6px 10px;font-weight:800;font-size:12.5px;line-height:1.2;color:${K};box-shadow:3px 3px 0 ${K};animation:aePop .5s ease-out both}
 #aepop .bb::after{content:'';position:absolute;bottom:-9px;width:12px;height:12px;transform:rotate(45deg);border-right:3px solid ${K};border-bottom:3px solid ${K};background:inherit}
@@ -501,7 +501,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer">×</button>
 <div class="tp"><span class="lo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg></span><span><b>Agent Estimation</b><small>Estimation immobilière à Lyon</small></span></div>
 <div class="hero"><span class="zone">${pin}Région Lyonnaise &amp; Beaujolais</span>
-<h2 id="aeT">Quelle est la <span>valeur réelle</span> de votre bien&nbsp;?</h2>
+<div class="ttl" id="aeT" role="heading" aria-level="2">Quelle est la <span>valeur réelle</span> de votre bien&nbsp;?</div>
 <div class="duo"><span class="bb b1">Estimation en 2&nbsp;minutes</span><span class="bb b2">Rendez-vous offert, sans engagement</span><div>${robot}</div>${human}${spark}</div></div>
 <div class="bd"><p>Céline, la créatrice de <b>Chacun sa part</b>, est aussi votre <b>conseillère immobilière</b> de proximité. Estimation basée sur les ventes réelles de votre quartier.</p>
 <a class="cta" href="${URL_AE}" target="_blank" rel="noopener">Estimer mon bien <span aria-hidden="true">→</span></a>
