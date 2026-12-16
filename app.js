@@ -479,7 +479,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 @keyframes aeWv{0%,100%{transform:rotate(0)}25%{transform:rotate(-28deg)}75%{transform:rotate(14deg)}}
 @keyframes aeAn{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @keyframes aePu{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
-@media (min-width:900px){#aepop{left:24px;right:auto;bottom:24px;padding:0;justify-content:flex-start}#aepop .bx{width:360px}}
+@media (min-width:1100px){#aepop{left:20px;right:auto;bottom:20px;padding:0;justify-content:flex-start}#aepop .bx{width:320px}}
 @media (prefers-reduced-motion:reduce){#aepop *{animation:none!important}}`;
     document.head.appendChild(st);
     const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-labelledby','aeT');
