@@ -435,9 +435,10 @@ async function checkUpd(){try{if(!MYV)return;const r=await fetch('/version.json?
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 addEventListener('pageshow',e=>{if(e.persisted)checkUpd()});
 setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visible')checkUpd()},5*60*1000);
-/* Pop-up Agent Estimation : 1 fois par jour, jamais pendant une saisie, pas à la 1re ouverture d'un lien d'invitation */
+/* Pop-up Agent Estimation (univers du site agent-estimation.fr) : 1 fois par jour, jamais pendant une saisie, pas à la 1re ouverture d'un lien d'invitation */
 (function(){
   const URL_AE='https://agent-estimation.fr/?utm_source=chacunsapart&utm_medium=popup&utm_campaign=app';
+  const B='#2B4BFF',Y='#FFD60A',K='#0B0F1F',C='#FFF7E6';
   const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
   const force=/[?&]pub\b/.test(ARR.q);
   function can(){
@@ -447,31 +448,64 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     const ov=document.getElementById('ov');if(ov&&!ov.hidden)return false;
     const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return false;
     return true}
+  const robot=`<svg class="ae-rb" viewBox="0 0 200 250" aria-hidden="true"><g class="ae-ant" style="transform-origin:100px 46px"><line x1="100" y1="46" x2="100" y2="22" stroke="${K}" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="16" r="11" fill="${Y}" stroke="${K}" stroke-width="5"/></g><rect x="22" y="76" width="20" height="38" rx="9" fill="${Y}" stroke="${K}" stroke-width="5"/><rect x="158" y="76" width="20" height="38" rx="9" fill="${Y}" stroke="${K}" stroke-width="5"/><rect x="40" y="46" width="120" height="98" rx="28" fill="${B}" stroke="${K}" stroke-width="6"/><rect x="58" y="64" width="84" height="58" rx="18" fill="${K}"/><g class="ae-eyes" style="transform-origin:100px 92px"><rect x="73" y="80" width="17" height="22" rx="8" fill="${Y}"/><rect x="110" y="80" width="17" height="22" rx="8" fill="${Y}"/></g><path d="M86 110 Q100 119 114 110" fill="none" stroke="${Y}" stroke-width="5" stroke-linecap="round"/><rect x="56" y="154" width="88" height="72" rx="22" fill="${B}" stroke="${K}" stroke-width="6"/><circle class="ae-pulse" cx="100" cy="190" r="13" fill="${Y}" stroke="${K}" stroke-width="4" style="transform-origin:100px 190px"/><rect x="22" y="164" width="34" height="16" rx="8" fill="${Y}" stroke="${K}" stroke-width="5"/><g class="ae-wave" style="transform-origin:148px 172px"><rect x="144" y="164" width="34" height="16" rx="8" fill="${Y}" stroke="${K}" stroke-width="5"/></g><rect x="70" y="226" width="22" height="16" rx="6" fill="${K}"/><rect x="108" y="226" width="22" height="16" rx="6" fill="${K}"/></svg>`;
+  const human=`<div class="ae-hu"><svg viewBox="0 0 200 250" aria-hidden="true"><path d="M24 250 Q24 160 100 160 Q176 160 176 250 Z" fill="${Y}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M78 160 L100 196 L122 160" fill="${C}" stroke="${K}" stroke-width="5" stroke-linejoin="round"/></svg><div class="ae-ph"><picture><source srcset="/ae/celine.webp" type="image/webp"><img src="/ae/celine.jpg" alt="Céline LEVRAT, conseillère immobilière" width="480" height="480"></picture></div></div>`;
+  const spark=`<svg class="ae-sp" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 2 L36 24 L58 30 L36 36 L30 58 L24 36 L2 30 L24 24 Z" fill="${Y}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+  const pin=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
   function show(){
     if(!can()||document.getElementById('aepop'))return;
     try{localStorage.setItem('csp-ad',day())}catch(e){}
     const st=document.createElement('style');st.textContent=`
-#aepop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(18,14,40,.55);backdrop-filter:blur(4px);animation:aeIn .25s ease}
-#aepop .bx{position:relative;width:100%;max-width:380px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1b1838;font:15px/1.5 Roboto,system-ui,sans-serif}
-#aepop .hd{background:linear-gradient(135deg,#2B4BFF,#1a2fb8);color:#fff;padding:26px 22px 22px;text-align:center}
-#aepop .hd .ic{font-size:44px;line-height:1;margin-bottom:8px}
-#aepop .hd b{display:block;font:700 22px/1.2 Poppins,system-ui,sans-serif}
-#aepop .hd span{display:block;opacity:.9;margin-top:6px;font-size:14px}
-#aepop .bd{padding:18px 22px 20px}
-#aepop ul{margin:0 0 16px;padding:0;list-style:none}#aepop li{padding:4px 0 4px 26px;position:relative}#aepop li::before{content:'✓';position:absolute;left:0;color:#2B4BFF;font-weight:700}
-#aepop a.cta{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:#2B4BFF;color:#fff;font:600 17px Poppins,system-ui,sans-serif;text-decoration:none}
-#aepop a.tel{display:block;text-align:center;margin-top:10px;color:#2B4BFF;font-weight:500;text-decoration:none}
-#aepop .no{display:block;margin:12px auto 0;background:none;border:0;color:#7d7a99;font-size:14px;text-decoration:underline;cursor:pointer}
-#aepop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;cursor:pointer}
-#aepop .lg{margin:14px 0 0;font-size:10.5px;line-height:1.4;color:#9a97b3;text-align:center}
-@keyframes aeIn{from{opacity:0}to{opacity:1}}`;
+#aepop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(11,15,31,.6);animation:aeFd .25s ease;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${K}}
+#aepop *{box-sizing:border-box}
+#aepop .bx{position:relative;width:100%;max-width:390px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:${C};border:3px solid ${K};border-radius:26px;box-shadow:8px 8px 0 ${K};animation:aePop .35s cubic-bezier(.2,1.4,.4,1) both}
+#aepop .tp{display:flex;align-items:center;gap:10px;padding:12px 56px 12px 16px;border-bottom:3px solid ${K}}
+#aepop .lo{width:38px;height:38px;flex:none;border-radius:11px;background:${B};border:3px solid ${K};display:flex;align-items:center;justify-content:center}
+#aepop .tp b{display:block;font-weight:800;font-size:16px;line-height:1.1}#aepop .tp small{display:block;font-size:12.5px;color:#4a4f66}
+#aepop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:3px solid ${K};background:#fff;color:${K};font:800 22px/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;box-shadow:2px 2px 0 ${K};z-index:3}
+#aepop .hero{background:${B};color:#fff;padding:16px 18px 0;border-bottom:3px solid ${K};overflow:hidden}
+#aepop .zone{display:inline-flex;align-items:center;gap:6px;background:${C};color:${K};border:3px solid ${K};border-radius:999px;padding:5px 12px;font-weight:800;font-size:12.5px;box-shadow:3px 3px 0 ${K}}
+#aepop h2{font-weight:800;font-size:31px;line-height:1.05;letter-spacing:-.03em;margin:14px 0 0;color:#fff}
+#aepop h2 span{display:inline-block;transform:rotate(-1.5deg);background:${Y};color:${K};border-radius:10px;padding:0 8px;margin:2px 0}
+#aepop .duo{position:relative;display:grid;grid-template-columns:.8fr 1.2fr;align-items:end;gap:6px;margin-top:58px}
+#aepop .bb{position:absolute;z-index:2;border:3px solid ${K};border-radius:14px;padding:6px 10px;font-weight:800;font-size:12.5px;line-height:1.2;color:${K};box-shadow:3px 3px 0 ${K};animation:aePop .5s ease-out both}
+#aepop .bb::after{content:'';position:absolute;bottom:-9px;width:12px;height:12px;transform:rotate(45deg);border-right:3px solid ${K};border-bottom:3px solid ${K};background:inherit}
+#aepop .b1{background:#fff;left:0;top:-52px;width:118px}#aepop .b1::after{left:22px}
+#aepop .b2{background:${Y};right:0;top:-52px;width:150px;animation-delay:.4s}#aepop .b2::after{right:28px}
+#aepop .ae-rb{display:block;width:100%;max-width:120px;margin:0 auto -4px;animation:aeBob 3.6s ease-in-out infinite}
+#aepop .ae-hu{position:relative;width:100%;max-width:170px;margin:0 auto;aspect-ratio:200/250}
+#aepop .ae-hu svg{position:absolute;inset:0;width:100%;height:100%}
+#aepop .ae-ph{position:absolute;left:50%;top:2%;width:74%;aspect-ratio:1;transform:translateX(-50%);overflow:hidden;border-radius:50%;border:5px solid ${K};background:${Y}}
+#aepop .ae-ph img{width:100%;height:100%;object-fit:cover;transform-origin:57% 32%;transform:translate(-7%,18%) scale(2.5);filter:brightness(1.3) contrast(1.08)}
+#aepop .ae-sp{position:absolute;left:38%;top:28%;width:30px;height:30px;animation:aeTw 1.8s ease-in-out infinite}
+#aepop .ae-eyes{animation:aeBl 4.5s infinite}#aepop .ae-wave{animation:aeWv 2.2s ease-in-out infinite}#aepop .ae-ant{animation:aeAn 2.4s ease-in-out infinite}#aepop .ae-pulse{animation:aePu 1.6s ease-in-out infinite}
+#aepop .bd{padding:16px 18px 16px}
+#aepop .bd p{margin:0 0 14px;font-size:15px;line-height:1.45;font-weight:500}
+#aepop .bd p b{font-weight:800}
+#aepop a.cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;background:${Y};color:${K};border:3px solid ${K};box-shadow:4px 4px 0 ${K};font-weight:800;font-size:18px;text-decoration:none;animation:aeCta 1.8s ease-in-out infinite}
+#aepop a.tel{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border-radius:16px;background:#fff;color:${K};border:3px solid ${K};font-weight:800;font-size:15px;text-decoration:none}
+#aepop .no{display:block;margin:10px auto 0;padding:6px;background:none;border:0;color:#4a4f66;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#aepop .lg{margin:8px 0 0!important;font-size:10.5px!important;line-height:1.4!important;color:#6b6f85;text-align:center;font-weight:500!important}
+@keyframes aeFd{from{opacity:0}to{opacity:1}}
+@keyframes aePop{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+@keyframes aeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes aeBl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes aeWv{0%,100%{transform:rotate(0)}25%{transform:rotate(-28deg)}75%{transform:rotate(14deg)}}
+@keyframes aeAn{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes aePu{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@keyframes aeTw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.35) rotate(25deg)}}
+@keyframes aeCta{0%,100%{box-shadow:4px 4px 0 ${K}}50%{box-shadow:7px 7px 0 ${K}}}
+@media (prefers-reduced-motion:reduce){#aepop *{animation:none!important}}`;
     document.head.appendChild(st);
     const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','aeT');
     w.innerHTML=`<div class="bx"><button type="button" class="x" aria-label="Fermer">×</button>
-<div class="hd"><div class="ic" aria-hidden="true">🏡</div><b id="aeT">Combien vaut votre bien ?</b><span>Céline, la créatrice de Chacun sa part, est aussi conseillère immobilière à Lyon et dans le Beaujolais.</span></div>
-<div class="bd"><ul><li>Estimation en ligne en 2 minutes</li><li>Basée sur les vrais prix de vente</li><li>Visite et avis de valeur offerts, sans engagement</li></ul>
-<a class="cta" href="${URL_AE}" target="_blank" rel="noopener">Estimer mon bien</a>
-<a class="tel" href="tel:+33603580316">📞 Appeler Céline au 06 03 58 03 16</a>
+<div class="tp"><span class="lo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg></span><span><b>Agent Estimation</b><small>Estimation immobilière à Lyon</small></span></div>
+<div class="hero"><span class="zone">${pin}Région Lyonnaise &amp; Beaujolais</span>
+<h2 id="aeT">Quelle est la <span>valeur réelle</span> de votre bien&nbsp;?</h2>
+<div class="duo"><span class="bb b1">Estimation en 2&nbsp;minutes</span><span class="bb b2">Rendez-vous offert, sans engagement</span><div>${robot}</div>${human}${spark}</div></div>
+<div class="bd"><p>Céline, la créatrice de <b>Chacun sa part</b>, est aussi votre <b>conseillère immobilière</b> de proximité. Estimation basée sur les ventes réelles de votre quartier.</p>
+<a class="cta" href="${URL_AE}" target="_blank" rel="noopener">Estimer mon bien <span aria-hidden="true">→</span></a>
+<a class="tel" href="tel:+33603580316">Appeler Céline · 06 03 58 03 16</a>
 <button type="button" class="no">Non merci</button>
 <p class="lg">Céline LEVRAT - Agent commercial (EI) • RCP H278359750 / SIRET 80058054000063 • Immatriculé au RSAC Lyon sous le N°RSAC 800580540</p></div></div>`;
     const prev=document.activeElement;
@@ -479,7 +513,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     const esc=e=>{if(e.key==='Escape')close()};
     w.addEventListener('click',e=>{if(e.target===w||e.target.closest('.x,.no,a'))setTimeout(close,0)});
     document.addEventListener('keydown',esc);
-    document.body.appendChild(w);w.querySelector('.x').focus();
+    document.body.appendChild(w);w.querySelector('.x').focus({preventScroll:true});
   }
   setTimeout(()=>{if(can())show();else if(!force){let n=0;const t=setInterval(()=>{if(++n>20||document.getElementById('aepop')){clearInterval(t);return}try{if(localStorage.getItem('csp-ad')===day()){clearInterval(t);return}}catch(e){}if(/[#&]g=/.test(ARR.h)){clearInterval(t);return}if(can()){clearInterval(t);show()}},3000)}},3000);
 })();
