@@ -456,11 +456,11 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
     if(!can()||document.getElementById('aepop'))return;
     try{localStorage.setItem('csp-ad',day())}catch(e){}
     const st=document.createElement('style');st.textContent=`
-#aepop{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;padding:0 12px calc(14px + env(safe-area-inset-bottom));pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${K}}
+#aepop{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;padding:0 12px calc(96px + env(safe-area-inset-bottom));pointer-events:none;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:${K}}
 #aepop *{box-sizing:border-box}
 #aepop .bx{pointer-events:auto;position:relative;width:100%;max-width:400px;background:${B};border:3px solid ${K};border-radius:20px;box-shadow:5px 5px 0 ${K};padding:12px 14px 14px;animation:aeUp .45s cubic-bezier(.2,1.3,.4,1) both}
 #aepop .tag{display:inline-block;background:${C};border:2px solid ${K};border-radius:999px;padding:1px 9px;font-weight:800;font-size:11px;letter-spacing:.02em}
-#aepop .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:2px solid ${K};background:#fff;color:${K};font:800 18px/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;padding:0}
+#aepop .x{position:absolute;top:8px;right:8px;width:32px;height:32px;min-width:0;min-height:0;max-height:32px;box-shadow:none;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid ${K};background:#fff;color:${K};font:800 18px/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;padding:0}
 #aepop .rw{display:flex;align-items:center;gap:10px;margin-top:8px}
 #aepop .vis{position:relative;flex:none;width:88px;height:62px}
 #aepop .ae-rb{position:absolute;left:0;bottom:-2px;width:44px;animation:aeBob 3.6s ease-in-out infinite}
@@ -470,7 +470,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 #aepop .ttl span{display:inline-block;transform:rotate(-1.5deg);background:${Y};color:${K};border-radius:7px;padding:0 5px}
 #aepop .sub{color:#fff;opacity:.9;font-size:12.5px;font-weight:600;margin-top:4px}
 #aepop .bt{display:flex;gap:8px;margin-top:12px}
-#aepop a.cta{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:13px;background:${Y};color:${K};border:2px solid ${K};box-shadow:3px 3px 0 ${K};font-weight:800;font-size:15.5px;text-decoration:none}
+#aepop a.cta{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:13px;background:${Y};color:${K};border:2px solid ${K};box-shadow:3px 3px 0 ${K};font-weight:800;font-size:15.5px;text-decoration:none}
 #aepop a.tel{flex:none;display:flex;align-items:center;justify-content:center;width:48px;min-height:44px;border-radius:13px;background:#fff;border:2px solid ${K};box-shadow:3px 3px 0 ${K};text-decoration:none}
 #aepop .ae-eyes{animation:aeBl 4.5s infinite}#aepop .ae-wave{animation:aeWv 2.2s ease-in-out infinite}#aepop .ae-ant{animation:aeAn 2.4s ease-in-out infinite}#aepop .ae-pulse{animation:aePu 1.6s ease-in-out infinite}
 @keyframes aeUp{0%{opacity:0;transform:translateY(40px)}100%{opacity:1;transform:none}}
@@ -479,6 +479,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 @keyframes aeWv{0%,100%{transform:rotate(0)}25%{transform:rotate(-28deg)}75%{transform:rotate(14deg)}}
 @keyframes aeAn{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @keyframes aePu{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@media (min-width:900px){#aepop{left:24px;right:auto;bottom:24px;padding:0;justify-content:flex-start}#aepop .bx{width:360px}}
 @media (prefers-reduced-motion:reduce){#aepop *{animation:none!important}}`;
     document.head.appendChild(st);
     const w=document.createElement('div');w.id='aepop';w.setAttribute('role','dialog');w.setAttribute('aria-labelledby','aeT');
