@@ -364,7 +364,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(b.id==='jpaste'){try{$('jlk').value=await navigator.clipboard.readText()}catch(e){$('jmsg').textContent='Collage automatique impossible : appuyez longuement dans la case puis « Coller ».'}return}
   if(b.id==='jgo'){if(joinLink($('jlk').value)){close();toast('Événement ajouté ! Touchez votre prénom pour commencer.')}else $('jmsg').textContent='Ce lien ne ressemble pas à une invitation Chacun sa part.';return}
   if(b.id==='shx')close();
-  if(b.id==='back'){gid=null;home()}
+  if(b.id==='back'){gid=null;home();scrollTo(0,0)}
   if(b.id==='gmore')groupForm(g);
   if(b.id==='invite'||b.id==='gshare')inviteSheet();
   if(b.id==='ishare'){try{await navigator.share({title:INV.name,text:`Rejoins « ${INV.name} » sur Chacun sa part :`,url:link(INV.id)})}catch(e){if(e.name!=='AbortError'){$('icopy').click()}}}
