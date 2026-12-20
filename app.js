@@ -140,7 +140,8 @@ function calc(g){
   return {tr:settle(net),paid,cost,total};
 }
 const mine=g=>{const me=myPid(g),{tr}=calc(g);let owe=0,due=0;tr.forEach(t=>{if(t.f===me)owe+=t.c;if(t.t===me)due+=t.c});return {owe:owe/100,due:due/100,me}};
-const list=()=>Object.values(GROUPS).sort((a,b)=>(b.at||0)-(a.at||0));
+const gKey=g=>{if(okD(g.when))return g.when+'T'+(okT(g.time)?g.time:'99:99');const t=+g.at||0;if(!t)return '0000';const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T99:99'};
+const list=()=>Object.values(GROUPS).sort((a,b)=>gKey(b).localeCompare(gKey(a))||(b.at||0)-(a.at||0));
 
 const STANDALONE=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
