@@ -19,7 +19,7 @@ const P=(n,p)=>({id:rid(),name:n,parts:p});
 // Ce téléphone : groupes rejoints et prénom choisi dans chacun
 const LS='bande-v1';
 let local;try{local=JSON.parse(localStorage.getItem(LS))}catch(e){}
-if(!local||!local.groups)local={groups:{}};
+if(!local||!local.groups)local={groups:{}};if(!local.arch||typeof local.arch!=='object')local.arch={};
 const START_HREF=location.href;
 const saveLS=()=>{try{localStorage.setItem(LS,JSON.stringify(local))}catch(e){}};
 const saveLocal=()=>{saveLS();syncUser()};
@@ -46,12 +46,21 @@ function debtsSheet(kind){const rows=[];ALLG().forEach(g=>{const me=myPid(g);if(
   const tot=rows.reduce((s,r)=>s+r.t.c,0)/100;
   sheet(`<h1 class="P" style="font-size:24px;text-align:center">${kind==='due'?'On vous doit':'Vous devez'}</h1><p style="text-align:center" class="mute">Total : ${eur(tot)}</p>`+(rows.length?rows.map(({g,t})=>{const o=kind==='due'?t.f:t.t;return `<button class="op" data-go="${esc(g.id)}"><div class="row">${av(g,o)}<div class="grow"><b>${kind==='due'?esc(nm(g,t.f))+' vous doit':'Vous devez à '+esc(nm(g,t.t))}</b><div class="mute">${esc(g.name)} ›</div></div><span class="amt">${eur(t.c/100)}</span></div></button>`}).join(''):`<p class="mute" style="text-align:center;padding:16px 0">${kind==='due'?'Personne ne vous doit rien.':'Vous ne devez rien à personne.'}</p>`))}
 
-function syncUser(){if(!fs||!ME)return;const g={};for(const k in local.groups)g[k]=local.groups[k]||null;W(setDoc(doc(fs,'users',ME),{groups:g,at:Date.now()},{mergeFields:['groups','at']}))}
+function syncUser(){if(!fs||!ME)return;const g={};for(const k in local.groups)g[k]=local.groups[k]||null;const ar={};for(const k in local.arch)if(local.arch[k])ar[k]=true;W(setDoc(doc(fs,'users',ME),{groups:g,arch:ar,at:Date.now()},{mergeFields:['groups','arch','at']}))}
 function watchUser(uid){if(USUB)USUB();USUB=onSnapshot(doc(fs,'users',uid),s=>{const g=(s.exists()&&s.data().groups)||{};let add=false,push=false;
   for(const k in g)if(/^[a-z0-9]{10,40}$/.test(k)&&!(k in local.groups)){local.groups[k]=typeof g[k]==='string'?g[k]:null;add=true}
   for(const k in local.groups)if(!(k in g)||(local.groups[k]||null)!==(g[k]||null))push=true;
+  {const sa=s.exists()&&s.data().arch;if(sa&&typeof sa==='object'){const na={};for(const k in sa)if(sa[k]===true)na[k]=true;if(JSON.stringify(na)!==JSON.stringify(local.arch)){local.arch=na;saveLS();if(!add)render()}}else if(Object.keys(local.arch).length)push=true}
   if(add){saveLS();Object.keys(local.groups).forEach(watch);render()}if(push)syncUser()},e=>console.error(e))}
-let PENDING_LINK=null;
+let PENDING_LINK=null,ARCH_OPEN=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='archv'){ARCH_OPEN=e.target.open;const sp=e.target.querySelector('summary .mute');if(sp)sp.textContent=ARCH_OPEN?'Masquer':'Afficher'}},true);
+function shareApp(){const url='https://chacunsapart-app.fr/?utm_source=app_share',txt='Je te conseille Chacun sa part : l\'appli gratuite pour faire les comptes entre amis (et savoir qui amène quoi). Pas de compte à créer 👉 '+url,enc=encodeURIComponent(txt);
+  sheet(`<h1 class="P" style="font-size:24px;text-align:center">Faire découvrir l'appli</h1><p class="mute" style="text-align:center">Envoyez Chacun sa part à vos amis, votre famille, vos collègues…</p>
+  <a href="https://wa.me/?text=${enc}" target="_blank" rel="noopener" class="go" style="display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:52px;margin-top:14px">Envoyer sur WhatsApp</a>
+  <a href="sms:?&body=${enc}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:52px;margin-top:8px;background:var(--soft);color:var(--green);font-weight:500">Envoyer par SMS</a>
+  <div style="display:flex;gap:8px;margin-top:8px"><button id="sashare" style="flex:1;background:var(--soft);color:var(--green)">Autre…</button><button id="sacopy" style="flex:1;background:var(--soft);color:var(--green)">Copier le lien</button></div>`);
+  $('sashare').onclick=async()=>{try{await navigator.share({title:'Chacun sa part',text:txt.replace(' 👉 '+url,''),url})}catch(e){}};
+  $('sacopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Lien copié !')}catch(e){toast(url)}}}
 async function finishEmailLink(href){const pasted=!!href;href=href||START_HREF;if(!isSignInWithEmailLink(AUTH,href)){if(pasted)toast('Ce n\'est pas un lien de connexion valide. Copiez bien le lien reçu par e-mail.');return false}if(!pasted)history.replaceState(null,'',location.pathname+location.hash);
   const email=local.pendingEmail;if(email)return completeLink(email,href);
   PENDING_LINK=href;sheet(`<h1 class="P" style="font-size:24px;text-align:center">Confirmez votre e-mail</h1><p class="mute" style="text-align:center">Pour votre sécurité, indiquez l'adresse à laquelle vous avez reçu le lien. Votre téléphone vous la propose au-dessus du clavier.</p><form id="cef"><input id="cem" type="email" inputmode="email" autocomplete="email" required placeholder="votre@email.fr" aria-label="Adresse e-mail"><p id="cemm" style="color:var(--red)"></p><button class="go">Retrouver mes événements</button></form>`);setTimeout(()=>{try{$('cem').focus()}catch(e){}},300);return null}
@@ -147,7 +156,7 @@ function instSheet(){const st=(n,t)=>`<div style="display:flex;gap:12px;align-it
 function isAdmDev(){try{if(/[?&]nostat\b/.test(location.search))localStorage.setItem('csp-adm','1');if(localStorage.getItem('csp-adm')==='1')return true}catch(e){}const u=AUTH&&AUTH.currentUser;return !!(u&&u.email&&u.email.toLowerCase()==='ce.levrat@gmail.com')}
 function srcOf(){const u=(new URLSearchParams(ARR.q).get('utm_source')||'').toLowerCase(),r=ARR.r,ua=ARR.ua;
   if(/[#&]g=/.test(ARR.h))return 'invite';
-  if(u){if(/insta|^ig/.test(u))return 'insta';if(/face|^fb/.test(u))return 'fb';if(/whats|^wa/.test(u))return 'wa';if(/google/.test(u))return 'google';return 'other'}
+  if(u){if(/share|ami/.test(u))return 'invite';if(/insta|^ig/.test(u))return 'insta';if(/face|^fb/.test(u))return 'fb';if(/whats|^wa/.test(u))return 'wa';if(/google/.test(u))return 'google';return 'other'}
   if(/Instagram/i.test(ua)||r.includes('instagram'))return 'insta';
   if(/FBAN|FBAV|FB_IAB/i.test(ua)||/facebook\.|\/\/(l\.|m\.)?fb\.|fb\.me/.test(r))return 'fb';
   if(/WhatsApp/i.test(ua)||r.includes('whatsapp'))return 'wa';
@@ -172,10 +181,13 @@ function home(){
   const waiting=Object.keys(local.groups).filter(k=>!GROUPS[k]&&!MISSING[k]).length;
   const noProf=ME&&PLOAD[ME]&&!(PROFILES[ME]&&(PROFILES[ME].name||PROFILES[ME].photo));
   $('welcome').innerHTML=(noProf?`<div class="card" style="padding:16px 18px;margin:16px 0 0"><b class="P">Bienvenue !</b><p class="mute" style="margin:4px 0 10px">Créez votre profil (prénom, photo, Wero). Vous l'avez déjà créé sur un autre téléphone ou dans un autre navigateur ? Retrouvez-le avec votre e-mail dans Mon profil.</p><button class="go" id="who2">Mon profil</button></div>`:'')+instBanner();
-  $('groups').innerHTML=list().map(g=>{const m=mine(g),s=KIND(g)==='amene'&&!g.share?itemsLine(g):!m.me?'<span class="mute">Touchez pour dire qui vous êtes</span>':m.due?`On vous doit <span class="pill">${eur(m.due)}</span>`:m.owe?`Vous devez <span class="pill">${eur(m.owe)}</span>`:'Vous êtes quitte';
+  const isA=g=>!!local.arch[g.id],act=list().filter(g=>!isA(g)),arc=list().filter(isA);
+  const card=g=>{const m=mine(g),s=KIND(g)==='amene'&&!g.share?itemsLine(g):!m.me?'<span class="mute">Touchez pour dire qui vous êtes</span>':m.due?`On vous doit <span class="pill">${eur(m.due)}</span>`:m.owe?`Vous devez <span class="pill">${eur(m.owe)}</span>`:'Vous êtes quitte';
     return `<button class="card gc" data-open="${esc(g.id)}"><div class="ban" style="${ban(g.color,g.photo)}"><span class="badge">${g.people.length} participant${g.people.length>1?'s':''}</span><span class="kb kb-${KIND(g)}">${{comptes:'Qui doit quoi ?',amene:'Qui amène quoi ?'}[KIND(g)]}</span>${g.closed?'<span class="kb" style="top:auto;bottom:12px;background:#1b1838">Terminé</span>':''}</div>
-    <div style="padding:16px 20px;display:flex;align-items:center"><div class="grow"><div class="P" style="font-size:19px">${esc(g.name)}</div>${whenText(g)?`<div class="mute" style="margin-top:2px">${esc(whenText(g))}</div>`:''}<div style="margin-top:4px">${s}</div></div><span style="color:var(--green);font-size:28px">›</span></div></button>`}).join('')
-    +(waiting?'<p class="mute">Chargement…</p>':'')+'<button id="joinbtn" style="width:100%;margin:4px 0 12px;background:var(--soft);color:var(--green);font-weight:500">Rejoindre un événement avec un lien</button>'+(!list().length&&!waiting?'<p class="mute">Aucun groupe pour l\'instant. Appuyez sur + pour créer le premier, ou ouvrez le lien d\'invitation qu\'un ami vous a envoyé.</p>':'');
+    <div style="padding:16px 20px;display:flex;align-items:center"><div class="grow"><div class="P" style="font-size:19px">${esc(g.name)}</div>${whenText(g)?`<div class="mute" style="margin-top:2px">${esc(whenText(g))}</div>`:''}<div style="margin-top:4px">${s}</div></div><span style="color:var(--green);font-size:28px">›</span></div></button>`};
+  $('groups').innerHTML=act.map(card).join('')
+    +(arc.length?`<details id="archv"${ARCH_OPEN?' open':''} style="margin:4px 0 14px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border-radius:14px;background:var(--card);box-shadow:0 4px 18px rgba(27,31,59,.07);font-weight:500"><span>🗂️ Événements archivés (${arc.length})</span><span class="mute" style="font-size:13px">${ARCH_OPEN?'Masquer':'Afficher'}</span></summary><div style="margin-top:10px;opacity:.92">${arc.map(card).join('')}</div></details>`:'')
+    +(waiting?'<p class="mute">Chargement…</p>':'')+'<button id="joinbtn" style="width:100%;margin:4px 0 12px;background:var(--soft);color:var(--green);font-weight:500">Rejoindre un événement avec un lien</button>'+'<button id="shareapp" style="width:100%;margin:0 0 12px;background:var(--soft);color:var(--green);font-weight:500">📣 Faire découvrir l\'appli à un ami</button>'+(!act.length&&!arc.length&&!waiting?'<p class="mute">Aucun groupe pour l\'instant. Appuyez sur + pour créer le premier, ou ouvrez le lien d\'invitation qu\'un ami vous a envoyé.</p>':'');
 }
 
 const TABS=[['ops','Opérations'],['qdq','Qui doit quoi ?'],['amn','Qui amène quoi ?'],['ppl','Participants'],['st','Stats']];
@@ -192,7 +204,7 @@ const tagStats=g=>{const m={};let T=0;(EXP[g.id]||[]).forEach(e=>{if(e.rmb)retur
 const LINK=g=>'\n\nDétail : '+link(g.id);
 const recapText=g=>{const {tr,total}=calc(g);return `${g.name} : c'est terminé, merci à tous !\nTotal dépensé : ${eur(total)}\n\n`+(tr.length?'Qui doit à qui :\n'+tr.map(t=>`- ${nm(g,t.f)} doit ${eur(t.c/100)} à ${nm(g,t.t)}`).join('\n')+weroLines(g,tr):'Tout le monde est quitte.')+LINK(g)};
 const remindText=(g,t)=>`Coucou ${nm(g,t.f)}, petit rappel pour « ${g.name} » : il reste ${eur(t.c/100)} à rembourser à ${nm(g,t.t)}${weroOf(g,t.t)?` (Wero : ${weroOf(g,t.t)})`:''}. Merci !`+LINK(g);
-const closeBar=g=>g.closed?`<div class="mine" style="margin-top:16px"><b class="P" style="font-size:18px">Événement terminé</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="go" style="width:auto;flex:1 1 10em" id="recap">Renvoyer les comptes</button><button id="reopen" style="flex:1 1 6em;background:var(--card);color:var(--green)">Rouvrir</button></div></div>`:`<button class="go" id="finish" style="margin-top:16px">Terminer l'événement et envoyer les comptes</button>`;
+const closeBar=g=>g.closed?`<div class="mine" style="margin-top:16px"><b class="P" style="font-size:18px">Événement terminé</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="go" style="width:auto;flex:1 1 10em" id="recap">Renvoyer les comptes</button><button id="reopen" style="flex:1 1 6em;background:var(--card);color:var(--green)">Rouvrir</button></div>${local.arch[g.id]?'<button id="unarch" style="width:100%;margin-top:8px;background:var(--card);color:var(--green)">Sortir des archives</button>':'<button id="arch" style="width:100%;margin-top:8px;background:var(--card);color:var(--green)">🗂️ Archiver l\'événement</button>'}</div>`:`<button class="go" id="finish" style="margin-top:16px">Terminer l'événement et envoyer les comptes</button>`;
 function msgSheet(title,text){sheet(`<h1 class="P" style="font-size:24px;text-align:center">${esc(title)}</h1><label for="mtx">Message (modifiable)</label><textarea id="mtx" rows="8" style="width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:inherit">${esc(text)}</textarea><a class="go" id="mwa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:44px;margin-top:12px">Envoyer sur WhatsApp</a><button class="go" id="mshare" style="margin-top:8px">Envoyer par SMS ou autre</button><button id="mcopy" style="width:100%;margin-top:8px;background:var(--soft);color:var(--green)">Copier le message</button><p id="mmsg" class="mute"></p>`)}
 async function copyMsg(){try{await navigator.clipboard.writeText($('mtx').value);$('mmsg').textContent='Message copié : collez-le dans un SMS ou WhatsApp.'}catch(e){$('mtx').select();$('mmsg').textContent='Sélectionnez le texte ci-dessus et copiez-le.'}}
 function priceSheet(i){const g=G();sheet(`<h1 class="P" style="font-size:24px;text-align:center">Prix : ${esc(i.label)}</h1><form id="pf" data-it="${esc(i.id)}"><label for="pa">Montant payé (€)</label><input id="pa" inputmode="decimal" placeholder="0,00" value="${i.price?esc(String(i.price).replace('.',',')):''}"><label for="pw">Payé par</label><select id="pw">${g.people.map(p=>`<option value="${esc(p.id)}"${p.id===(i.who||myPid(g))?' selected':''}>${esc(who(g,p.id))}</option>`).join('')}</select><label>Étiquette</label>${tagPicker(g,i.tag||'')}<p class="mute">La somme est partagée selon les parts habituelles de chacun. Laissez le montant vide pour retirer le prix.</p><button class="go">Enregistrer</button></form>`)}
@@ -365,6 +377,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
   if(b.id==='jgo'){if(joinLink($('jlk').value)){close();toast('Événement ajouté ! Touchez votre prénom pour commencer.')}else $('jmsg').textContent='Ce lien ne ressemble pas à une invitation Chacun sa part.';return}
   if(b.id==='shx')close();
   if(b.id==='back'){gid=null;home();scrollTo(0,0)}
+  if(b.id==='arch'){local.arch[gid]=true;saveLS();syncUser();gid=null;home();scrollTo(0,0);toast('Événement archivé. Retrouvez-le en bas de « Mes groupes ».')}
+  if(b.id==='unarch'){delete local.arch[gid];saveLS();syncUser();render();toast('Événement sorti des archives.')}
+  if(b.id==='shareapp')shareApp();
   if(b.id==='gmore')groupForm(g);
   if(b.id==='invite'||b.id==='gshare')inviteSheet();
   if(b.id==='ishare'){try{await navigator.share({title:INV.name,text:`Rejoins « ${INV.name} » sur Chacun sa part :`,url:link(INV.id)})}catch(e){if(e.name!=='AbortError'){$('icopy').click()}}}
