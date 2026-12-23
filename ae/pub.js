@@ -7,9 +7,12 @@
  *
  * Réglages facultatifs (attributs de la balise) :
  *   data-source  nom de l'appli qui affiche la pub (apparaît dans les stats d'agent-estimation.fr). Défaut : le nom du site.
- *   data-delay   délai avant affichage, en secondes. Défaut : 3
+ *   data-delay   délai avant affichage, en secondes (compté seulement quand la page est à l'écran). Défaut : 40.
+ *                Laisser vide : le réglage se fait alors ici, pour toutes les applis à la fois.
  *   data-freq    "day" = 1 fois par jour (défaut) · "session" = 1 fois par visite · "always" = à chaque ouverture
  * Pour la voir tout de suite : ajouter ?pub à l'adresse de la page.
+ * Une appli peut bloquer la pub à certains moments : window.aePubCan = () => false (ex. écran d'invitation).
+ * La pub n'apparaît jamais pendant une saisie ni pendant que la personne touche l'écran : elle attend un moment calme.
  */
 (function(){
   if(window.__aePub)return;window.__aePub=1;
@@ -17,7 +20,8 @@
   const BASE='https://chacunsapart-app.fr';
   const opt=k=>me&&me.getAttribute('data-'+k);
   const SRC=(opt('source')||location.hostname.replace(/^www\./,'')||'site').replace(/[^\w.-]/g,'');
-  const DELAY=Math.max(0,parseFloat(opt('delay')||'3'))*1000;
+  const DELAY=Math.max(0,parseFloat(opt('delay')||'40'))*1000;
+  const IDLE=5000,GIVEUP=180000;
   const FREQ=opt('freq')||'day';
   const URL_AE='https://agent-estimation.fr/?utm_source='+encodeURIComponent(SRC)+'&utm_medium=popup&utm_campaign=app';
   const B='#2B4BFF',Y='#FFD60A',K='#0B0F1F',C='#FFF7E6';
@@ -28,7 +32,9 @@
   function can(){
     if(force)return true;
     if(FREQ!=='always'){try{if(store.getItem('ae-pub')===mark)return false}catch(e){}}
-    const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return false;
+    const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae&&ae.isContentEditable)return false;
+    try{if(typeof window.aePubCan==='function'&&!window.aePubCan())return false}catch(e){}
+    if(document.querySelector('dialog[open]'))return false;
     return true}
   const robot=`<svg class="ae-rb" viewBox="0 0 200 250" aria-hidden="true"><g class="ae-ant" style="transform-origin:100px 46px"><line x1="100" y1="46" x2="100" y2="22" stroke="${K}" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="16" r="11" fill="${Y}" stroke="${K}" stroke-width="5"/></g><rect x="22" y="76" width="20" height="38" rx="9" fill="${Y}" stroke="${K}" stroke-width="5"/><rect x="158" y="76" width="20" height="38" rx="9" fill="${Y}" stroke="${K}" stroke-width="5"/><rect x="40" y="46" width="120" height="98" rx="28" fill="${B}" stroke="${K}" stroke-width="6"/><rect x="58" y="64" width="84" height="58" rx="18" fill="${K}"/><g class="ae-eyes" style="transform-origin:100px 92px"><rect x="73" y="80" width="17" height="22" rx="8" fill="${Y}"/><rect x="110" y="80" width="17" height="22" rx="8" fill="${Y}"/></g><path d="M86 110 Q100 119 114 110" fill="none" stroke="${Y}" stroke-width="5" stroke-linecap="round"/><rect x="56" y="154" width="88" height="72" rx="22" fill="${B}" stroke="${K}" stroke-width="6"/><circle class="ae-pulse" cx="100" cy="190" r="13" fill="${Y}" stroke="${K}" stroke-width="4" style="transform-origin:100px 190px"/><rect x="22" y="164" width="34" height="16" rx="8" fill="${Y}" stroke="${K}" stroke-width="5"/><g class="ae-wave" style="transform-origin:148px 172px"><rect x="144" y="164" width="34" height="16" rx="8" fill="${Y}" stroke="${K}" stroke-width="5"/></g><rect x="70" y="226" width="22" height="16" rx="6" fill="${K}"/><rect x="108" y="226" width="22" height="16" rx="6" fill="${K}"/></svg>`;
   function show(){
@@ -74,6 +80,19 @@
     document.addEventListener('keydown',esc);
     document.body.appendChild(w);
   }
-  const go=()=>setTimeout(()=>{if(can())show();else if(!force){let n=0;const t=setInterval(()=>{if(++n>20||document.getElementById('aepop')){clearInterval(t);return}if(can()){clearInterval(t);show()}},3000)}},DELAY);
+  let last=Date.now();
+  ['pointerdown','keydown','scroll','touchstart','input'].forEach(ev=>addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));
+  const go=()=>{
+    if(force){setTimeout(show,800);return}
+    let seen=0,wait=0;
+    const t=setInterval(()=>{
+      if(document.visibilityState!=='visible')return;
+      if(seen<DELAY){seen+=1000;return}
+      wait+=1000;
+      if(document.getElementById('aepop')||wait>GIVEUP){clearInterval(t);return}
+      if(Date.now()-last<IDLE)return;
+      if(can()){clearInterval(t);show()}
+    },1000);
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
