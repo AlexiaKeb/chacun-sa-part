@@ -455,3 +455,7 @@ setTimeout(checkUpd,2500);setInterval(()=>{if(document.visibilityState==='visibl
 /* Pub Agent Estimation : script commun /ae/pub.js (même fichier pour toutes les applis). Ici on la bloque sur un lien d'invitation et quand une fenêtre de l'appli est ouverte. */
 window.aePubCan=()=>{if(/[#&]g=/.test(ARR.h))return false;const ov=document.getElementById('ov');if(ov&&!ov.hidden)return false;return true};
 {const sc=document.createElement('script');sc.src='/ae/pub.js';sc.defer=true;sc.setAttribute('data-source','chacunsapart');document.body.appendChild(sc)}
+/* Compteurs de la pub (affichage, clic « Estimer mon bien », clic téléphone), sans donnée personnelle */
+{const adHit=k=>{try{if(fs&&!isAdmDev())setDoc(doc(fs,'stats',today()),{[k]:increment(1)},{merge:true}).catch(()=>{})}catch(e){}};let adSeen=false;
+new MutationObserver(()=>{if(!adSeen&&document.getElementById('aepop')){adSeen=true;adHit('ad_v')}}).observe(document.body,{childList:true});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#aepop a');if(a)adHit(/^tel:/.test(a.getAttribute('href')||'')?'ad_t':'ad_c')},true)}

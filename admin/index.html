@@ -133,7 +133,8 @@ async function load(){
   <div class="card sum"><div class="l">En bref</div>
     <p><b>${show(u7)}</b> appareil${pl(u7,'','s')} ${pl(u7,'a','ont')} ouvert l'appli ces 7 derniers jours${trend?', '+trend:''}.</p>
     <p><b>${show(gAll)}</b> événement${pl(gAll,'','s')} ${pl(gAll,'a été créé','ont été créés')} au total, dont <b>${show(g30)}</b> ce dernier mois.</p>
-    <p><b>${eSum===null?'—':eur(eSum)}</b> ${eSum>1?'ont été partagés':'a été partagé'} grâce à l'appli.</p></div>
+    <p><b>${eSum===null?'—':eur(eSum)}</b> ${eSum>1?'ont été partagés':'a été partagé'} grâce à l'appli.</p>
+    <p>La pub Agent Estimation a reçu <b>${nf(S('ad_c')+S('ad_t'))}</b> clic${S('ad_c')+S('ad_t')>1?'s':''} en 30 jours${S('ad_v')?` (affichée ${nf(S('ad_v'))} fois${S('ad_t')?`, dont ${nf(S('ad_t'))} appel${S('ad_t')>1?'s':''}`:''})`:''}.</p></div>
 
   <h2>Est-ce que l'appli plaît ?</h2>
   <p class="help">Les meilleurs signes qu'une appli plaît : les gens <b>reviennent</b> et la <b>font connaître</b>. Ces chiffres sont suivis depuis le 15 décembre 2026.</p>
